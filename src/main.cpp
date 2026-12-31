@@ -5,7 +5,7 @@
 #define REAPERAPI_IMPLEMENT
 #include <reaper_plugin_functions.h>
 
-#define REQUIRED_API(name) {(void**)&name, #name}
+#define REQUIRED_API(name) {(void**)&(name), #name}
 
 struct ApiImport
 {

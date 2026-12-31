@@ -1,51 +1,16 @@
 include_guard(GLOBAL)
 
 option(CLANG_TIDY_ENABLE "Enable clang-tidy integration for project targets" ON)
-set(CLANG_TIDY_PATH "" CACHE FILEPATH "Absolute path to clang-tidy executable")
-
-function(_resolve_clang_tidy out_var)
-    set(_clang_tidy_executable "")
-
-    if(CLANG_TIDY_PATH)
-        set(_clang_tidy_executable "${CLANG_TIDY_PATH}")
-    else()
-        find_program(_brew_executable NAMES brew)
-        if(_brew_executable)
-            execute_process(
-                COMMAND "${_brew_executable}" --prefix llvm
-                OUTPUT_VARIABLE _brew_llvm_prefix
-                OUTPUT_STRIP_TRAILING_WHITESPACE
-                ERROR_QUIET
-                RESULT_VARIABLE _brew_result
-            )
-            if(
-                _brew_result EQUAL 0
-                AND EXISTS "${_brew_llvm_prefix}/bin/clang-tidy"
-            )
-                set(_clang_tidy_executable
-                    "${_brew_llvm_prefix}/bin/clang-tidy"
-                )
-            endif()
-        endif()
-
-        if(NOT _clang_tidy_executable)
-            find_program(_clang_tidy_executable NAMES clang-tidy)
-        endif()
-
-        if(NOT _clang_tidy_executable)
-            find_program(
-                _clang_tidy_executable
-                NAMES clang-tidy
-                HINTS
-                    /opt/homebrew/opt/llvm/bin
-                    /usr/local/opt/llvm/bin
-                    "C:/Program Files/LLVM/bin"
-            )
-        endif()
-    endif()
-
-    set(${out_var} "${_clang_tidy_executable}" PARENT_SCOPE)
-endfunction()
+find_program(
+    CLANG_TIDY_PATH
+    NAMES clang-tidy
+    HINTS
+        /opt/homebrew/opt/llvm/bin
+        /usr/local/opt/llvm/bin
+        /home/linuxbrew/.linuxbrew/opt/llvm/bin
+        "C:/Program Files/LLVM/bin"
+    DOC "Path to the clang-tidy executable"
+)
 
 function(enable_clang_tidy_for_targets)
     if(NOT CLANG_TIDY_ENABLE)
@@ -57,15 +22,21 @@ function(enable_clang_tidy_for_targets)
         return()
     endif()
 
-    _resolve_clang_tidy(_clang_tidy_executable)
-    if(NOT _clang_tidy_executable)
+    if(NOT CLANG_TIDY_PATH)
         message(STATUS "clang-tidy not found; skipping clang-tidy integration")
         return()
     endif()
 
-    set(_clang_tidy_command "${_clang_tidy_executable}")
+    set(_clang_tidy_command "${CLANG_TIDY_PATH}")
     if(WARNINGS_AS_ERRORS)
         list(APPEND _clang_tidy_command "--warnings-as-errors=*")
+    endif()
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        # Clang doesn't know all warning flags of GCC.
+        list(
+            APPEND _clang_tidy_command
+            "--extra-arg=-Wno-unknown-warning-option"
+        )
     endif()
     if(WIN32)
         # MSVC release flags (for example /GL) are not understood by clang-tidy's
@@ -93,5 +64,6 @@ if(PROJECT_NAME)
         "${PROJECT_NAME}_lib"
         "${PROJECT_NAME}"
         "${PROJECT_NAME}_tests"
+        "${PROJECT_NAME}_benchmarks"
     )
 endif()

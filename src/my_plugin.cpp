@@ -25,18 +25,13 @@ static ActionState actionState = {0, false};
 
 static custom_action_register_t action = {
     0,
-    STRINGIZE(PROJECT_VENDOR) "_" STRINGIZE(PROJECT_NAME) "_COMMAND",
-    STRINGIZE(PROJECT_VENDOR) ": " STRINGIZE(PROJECT_NAME),
-    nullptr,
-};
+    ACTION_ID,
+    STRINGIZE(PROJECT_VENDOR) ": " STRINGIZE(PROJECT_NAME), nullptr,
+    };
 
 REAPER_PLUGIN_HINSTANCE hInstance = nullptr;
 
 // --- Business logic ---------------------------------------------------------
-
-// Build-time switch: run business logic on every REAPER timer tick (true),
-// or execute once per action trigger (false).
-static const bool RUN_ON_TIMER = true;
 
 // Called on every timer tick when the action is active, or once per trigger.
 static void MainFunctionOfMyPlugin()
@@ -55,7 +50,7 @@ static void SetActive(bool isActive)
 }
 
 // Called when any action is triggered. Returns true if we handled it.
-static bool OnAction(KbdSectionInfo* section, int command, int value, int value2, int relativeMode, HWND window)
+static bool OnAction(KbdSectionInfo*, int command, int value, int /*value2*/, int /*relativeMode*/, HWND)
 {
     if (command != actionState.commandId)
         return false;
@@ -94,7 +89,7 @@ static const char EXAMPLE_DEFINITION[] =
     "Returns the square of wholeNumber.\n"
     "With addend, sum is the sum of all numbers. With copyText, copy is a copy of the text.\n";
 
-static int ReaScriptAPIFunctionExample(
+int ReaScriptAPIFunctionExample(
     int wholeNumber,
     bool copyText,
     double decimalNumber,

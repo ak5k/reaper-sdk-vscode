@@ -113,6 +113,14 @@ void* FindFakeRegistration(const char* type)
     return nullptr;
 }
 
+int FindFakeAction(const char* idStr)
+{
+    for (const FakeRegistration& registration : fakeReaper.registrations)
+        if (registration.type == "custom_action" && registration.idStr == idStr)
+            return registration.commandId;
+    return 0;
+}
+
 bool RunFakeAction(int command, int value)
 {
     typedef bool (*Hook)(KbdSectionInfo*, int, int, int, int, HWND);

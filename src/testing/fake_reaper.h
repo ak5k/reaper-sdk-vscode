@@ -40,6 +40,9 @@ std::vector<std::string> GetFakeFunctionNames();
 // What the plug-in registered under this name, or null
 void* FindFakeRegistration(const char* type);
 
+// The command of the action with this idStr, or 0
+int FindFakeAction(const char* idStr);
+
 // What the user does
 bool RunFakeAction(int command, int value); // returns whether the plug-in handled it
 void RunFakeTimers();

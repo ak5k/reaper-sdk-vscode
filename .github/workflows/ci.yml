@@ -116,11 +116,11 @@ jobs:
       - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build clang clang-tidy
 
-      # CMake skips a missing clang-tidy without an error; this lookup fails the step instead.
       - name: Configure
         run: |
-          clang_tidy="$(command -v clang-tidy)"
-          cmake --preset tidy -DCLANG_TIDY_PATH="$clang_tidy"
+          # CMake skips a missing clang-tidy without an error.
+          command -v clang-tidy
+          cmake --preset tidy
 
       - name: Build
         run: cmake --build --preset tidy

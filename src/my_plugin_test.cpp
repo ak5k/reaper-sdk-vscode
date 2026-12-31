@@ -1,4 +1,4 @@
-#include "config.h"
+#include "my_plugin.h"
 #include "testing/fake_reaper.h"
 
 #include <gtest/gtest.h>
@@ -9,14 +9,14 @@ typedef const void* (*VarargFunction)(void** arguments, int count);
 
 class MyPluginTest : public testing::Test
 {
-public:
+protected:
     int command = 0;
 
     void SetUp() override
     {
         ResetFakeReaper();
         ASSERT_EQ(LoadFakePlugin(), 1);
-        command = fakeReaper.registrations[0].commandId;
+        command = FindFakeAction(ACTION_ID);
         ASSERT_NE(command, 0);
     }
 
@@ -28,6 +28,8 @@ public:
 
 TEST_F(MyPluginTest, ActionTurnsTheTimerOnAndOff)
 {
+    if (!PROJECT_NAME::RUN_ON_TIMER)
+        GTEST_SKIP();
     typedef int (*ToggleFunction)(int);
     ToggleFunction getToggleState = (ToggleFunction)FindFakeRegistration("toggleaction");
     ASSERT_NE(getToggleState, nullptr);
@@ -49,7 +51,8 @@ TEST_F(MyPluginTest, ReleasedMidiButtonDoesNotRunTheActionAgain)
 {
     EXPECT_TRUE(RunFakeAction(command, 127));
     EXPECT_TRUE(RunFakeAction(command, 0));
-    EXPECT_NE(FindFakeRegistration("timer"), nullptr);
+    RunFakeTimers();
+    EXPECT_EQ(fakeReaper.console, "hello, world\n");
 }
 
 TEST_F(MyPluginTest, OtherActionsAreNotHandled)
@@ -122,6 +125,8 @@ TEST_F(MyPluginTest, ReaScriptCallsTheExampleWithAnArrayOfArguments)
     int addend = 4;
     double sum = 0.;
     char copy[8] = "";
+    // REAPER passes the numbers in pointers.
+    // NOLINTBEGIN(performance-no-int-to-ptr)
     void* arguments[] = {
         (void*)(intptr_t)3,
         (void*)(intptr_t)1,
@@ -133,6 +138,7 @@ TEST_F(MyPluginTest, ReaScriptCallsTheExampleWithAnArrayOfArguments)
         copy,
         (void*)(intptr_t)sizeof(copy),
     };
+    // NOLINTEND(performance-no-int-to-ptr)
     EXPECT_EQ((intptr_t)example(arguments, 9), 9);
     EXPECT_EQ(sum, 7.5);
     EXPECT_STREQ(copy, "text");

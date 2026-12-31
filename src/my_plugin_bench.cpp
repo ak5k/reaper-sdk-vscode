@@ -1,14 +1,20 @@
+#include "my_plugin.h"
+
 #include <benchmark/benchmark.h>
 
-static void BenchHelloWorld(benchmark::State& state)
+static void BenchReaScriptAPIFunctionExample(benchmark::State& state)
 {
-    int value = 42;
+    char copy[64] = "";
+    double sum = 0.;
+    int addend = 4;
     for (auto _ : state)
     {
-        value += 1;
-        benchmark::DoNotOptimize(value);
+        int square =
+            PROJECT_NAME::ReaScriptAPIFunctionExample(3, true, 0.5, "some text", 9, &addend, &sum, copy, sizeof(copy));
+        benchmark::DoNotOptimize(square);
+        benchmark::DoNotOptimize(copy);
     }
 }
 
-BENCHMARK(BenchHelloWorld);
+BENCHMARK(BenchReaScriptAPIFunctionExample);
 BENCHMARK_MAIN();
