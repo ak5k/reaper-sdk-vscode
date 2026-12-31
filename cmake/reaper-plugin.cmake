@@ -79,23 +79,18 @@ else()
 endif()
 
 string(TOLOWER "${ARCH_NAME}" ARCH_NAME)
+# An empty prefix, since REAPER loads only files whose names start with "reaper_".
 set_target_properties(
     ${PROJECT_NAME}
-    PROPERTIES
-        PREFIX
-            "" # disable the "lib" prefix
-        OUTPUT_NAME "reaper_${PROJECT_NAME}-${ARCH_NAME}"
+    PROPERTIES PREFIX "" OUTPUT_NAME "reaper_${PROJECT_NAME}-${ARCH_NAME}"
 )
 
+# Windows installs the .dll as RUNTIME, Linux the .so and macOS the .dylib as LIBRARY.
 set(REAPER_USER_PLUGINS "UserPlugins")
 install(
     TARGETS ${PROJECT_NAME}
-    RUNTIME
-        DESTINATION
-            "${REAPER_USER_PLUGINS}" # Windows .dll
-    LIBRARY
-        DESTINATION
-            "${REAPER_USER_PLUGINS}" # Linux .so/macOS .dylib
+    RUNTIME DESTINATION "${REAPER_USER_PLUGINS}"
+    LIBRARY DESTINATION "${REAPER_USER_PLUGINS}"
 )
 
 if(WIN32)
