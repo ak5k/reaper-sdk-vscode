@@ -28,6 +28,8 @@ set(_pkg_description_summary "A REAPER plug-in extension")
 set(_pkg_description_long "A REAPER plug-in extension.")
 set(_pkg_deb_maintainer "Your Name <https://github.com/your-username>")
 set(_pkg_deb_section "sound")
+# The installer asks for administrator rights. A user who has to enter the password of
+# another account gets the plug-in in the profile of that account.
 # NSIS: parent directory under CPACK_NSIS_INSTALL_ROOT that holds the payload.
 set(_pkg_nsis_install_root "$PROFILE\\\\AppData\\\\Roaming")
 set(_pkg_nsis_install_directory "REAPER")
@@ -83,12 +85,14 @@ else()
     set(CPACK_SYSTEM_NAME "linux-${_pkg_arch}")
 endif()
 
-set(_pkg_file_version "${PROJECT_VERSION_MAJOR}")
-if(DEFINED PROJECT_VERSION_MINOR AND NOT PROJECT_VERSION_MINOR STREQUAL "")
-    string(APPEND _pkg_file_version ".${PROJECT_VERSION_MINOR}")
-endif()
-if(DEFINED PROJECT_VERSION_PATCH AND NOT PROJECT_VERSION_PATCH STREQUAL "")
-    string(APPEND _pkg_file_version ".${PROJECT_VERSION_PATCH}")
+set(_pkg_file_version
+    "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}"
+)
+# Debian sorts the prerelease 1.2.3~4 before 1.2.3.
+set(_pkg_deb_version "${_pkg_file_version}")
+if(PROJECT_VERSION_TWEAK GREATER 0)
+    string(APPEND _pkg_deb_version "~${PROJECT_VERSION_TWEAK}")
+    string(APPEND _pkg_file_version ".${PROJECT_VERSION_TWEAK}")
 endif()
 
 set(CPACK_PACKAGE_FILE_NAME
@@ -131,6 +135,10 @@ if(WIN32)
     set(CPACK_NSIS_PACKAGE_NAME "${PROJECT_NAME}")
     set(CPACK_NSIS_INSTALL_ROOT "${_pkg_nsis_install_root}")
     set(CPACK_PACKAGE_INSTALL_DIRECTORY "${_pkg_nsis_install_directory}")
+    # By default both take the name of the install directory, which REAPER and every
+    # other plug-in share. The installer would then uninstall those.
+    set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "${_pkg_vendor} ${PROJECT_NAME}")
+    set(CPACK_NSIS_UNINSTALL_NAME "Uninstall ${PROJECT_NAME}")
     set(CPACK_NSIS_COMPRESSOR "zlib")
     set(CPACK_NSIS_CONTACT "${_pkg_contact}")
     set(CPACK_NSIS_URL_INFO_ABOUT "${_pkg_homepage}")
@@ -153,7 +161,7 @@ endif()
 # ── productbuild (macOS) ─────────────────────────────────────────────────────
 if(APPLE)
     set(CPACK_PRODUCTBUILD_IDENTIFIER "${_pkg_productbuild_identifier}")
-    set(CPACK_INSTALL_PREFIX "${_pkg_productbuild_install_prefix}")
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/${_pkg_productbuild_install_prefix}")
     # Install into the current user's domain only (no admin/root prompt).
     set(CPACK_PRODUCTBUILD_DOMAINS ON)
     set(CPACK_PRODUCTBUILD_DOMAINS_ANYWHERE OFF)
@@ -169,6 +177,10 @@ endif()
 
 # ── DEB (Linux) ──────────────────────────────────────────────────────────────
 if(UNIX AND NOT APPLE)
+    # A Debian package name can't contain an underscore.
+    string(REPLACE "_" "-" CPACK_DEBIAN_PACKAGE_NAME "${PROJECT_NAME}")
+    string(TOLOWER "${CPACK_DEBIAN_PACKAGE_NAME}" CPACK_DEBIAN_PACKAGE_NAME)
+    set(CPACK_DEBIAN_PACKAGE_VERSION "${_pkg_deb_version}")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${_pkg_deb_maintainer}")
     set(CPACK_DEBIAN_PACKAGE_SECTION "${_pkg_deb_section}")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
