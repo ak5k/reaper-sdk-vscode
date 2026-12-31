@@ -2,6 +2,7 @@
 set -euo pipefail
 
 staged_files="$(git diff --cached --name-only --diff-filter=d)"
+unstaged_files="$(git diff --name-only)"
 
 if [ -z "$staged_files" ]; then
     exit 0
@@ -11,15 +12,19 @@ cpp_files=()
 cmake_files=()
 
 while IFS= read -r file; do
+    if grep -Fxq -- "$file" <<<"$unstaged_files"; then
+        echo "pre-commit: skipping partly staged file: $file" >&2
+        continue
+    fi
     case "$file" in
-        *.c|*.cc|*.cpp|*.cxx|*.h|*.hpp|*.hxx|*.inl)
-            cpp_files+=("$file")
-            ;;
-        CMakeLists.txt|*.cmake)
-            cmake_files+=("$file")
-            ;;
+    *.c | *.cc | *.cpp | *.cxx | *.h | *.hpp | *.hxx | *.inl | *.m | *.mm)
+        cpp_files+=("$file")
+        ;;
+    CMakeLists.txt | *.cmake)
+        cmake_files+=("$file")
+        ;;
     esac
-done <<< "$staged_files"
+done <<<"$staged_files"
 
 if [ ${#cpp_files[@]} -gt 0 ]; then
     if command -v clang-format >/dev/null 2>&1; then

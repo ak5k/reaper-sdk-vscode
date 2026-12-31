@@ -1,9 +1,47 @@
+---
+# Lists only what differs from the Microsoft style. No Language key, so the
+# style also covers Objective-C. Must load in clang-format 20 and later.
 BasedOnStyle: Microsoft
-IndentWidth: 4
-ColumnLimit: 100
-AllowShortIfStatementsOnASingleLine: Never
-AllowShortFunctionsOnASingleLine: None
-BreakBeforeBraces: Allman
-PointerAlignment: Left
-BreakTemplateDeclarations: Yes
 AccessModifierOffset: -4
+AlignAfterOpenBracket: BlockIndent
+AlignArrayOfStructures: Right
+AlignConsecutiveBitFields:
+  Enabled: true
+AlignConsecutiveMacros:
+  Enabled: true
+AlignEscapedNewlines: Left
+AlignOperands: AlignAfterOperator
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowShortLambdasOnASingleLine: Inline
+AlwaysBreakBeforeMultilineStrings: true
+BinPackArguments: false
+BinPackParameters: false
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeBraces: Allman
+BreakBinaryOperations: RespectPrecedence
+BreakConstructorInitializers: BeforeComma
+BreakInheritanceList: BeforeComma
+BreakTemplateDeclarations: Yes
+IndentExternBlock: NoIndent
+InsertNewlineAtEOF: true
+KeepEmptyLines:
+  AtEndOfFile: false
+  AtStartOfBlock: false
+  AtStartOfFile: false
+PackConstructorInitializers: Never
+PenaltyBreakBeforeMemberAccess: 1000
+PenaltyReturnTypeOnItsOwnLine: 60
+PointerAlignment: Left
+QualifierAlignment: Left
+RemoveEmptyLinesInUnwrappedLines: true
+SeparateDefinitionBlocks: Always
+SortIncludes: false
+StatementMacros:
+- JUCE_DECLARE_NON_COPYABLE
+- JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR
+- JUCE_DECLARE_NON_MOVEABLE
+- JUCE_LEAK_DETECTOR
+- GENERATED_BODY
+- GENERATED_UCLASS_BODY
+- GENERATED_USTRUCT_BODY

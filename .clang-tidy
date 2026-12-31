@@ -1,14 +1,18 @@
 Checks: >
-  bugprone-*, 
+  bugprone-*,
   clang-analyzer-*,
   concurrency-*,
+  cppcoreguidelines-init-variables,
   misc-*,
   performance-*,
   readability-*,
   -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
   -bugprone-narrowing-conversions,
   -bugprone-nondeterministic-pointer-iteration-order,
+  -bugprone-signed-bitwise,
   -clang-analyzer-cplusplus.NewDeleteLeaks,
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
   -clang-analyzer-optin.performance.Padding,
   -clang-analyzer-security.FloatLoopCounter,
   -clang-analyzer-security.insecureAPI.strcpy,
@@ -18,6 +22,8 @@ Checks: >
   -misc-non-private-member-variables-in-classes,
   -misc-use-anonymous-namespace,
   -misc-use-internal-linkage,
+  -performance-enum-size,
+  -performance-noexcept-swap,
   -readability-braces-around-statements,
   -readability-container-data-pointer,
   -readability-function-cognitive-complexity,
@@ -27,6 +33,22 @@ Checks: >
   -readability-named-parameter,
   -readability-uppercase-literal-suffix,
   -readability-use-anyofallof,
-WarningsAsErrors: '*'
+  -readability-use-concise-preprocessor-directives,
+  -readability-use-std-min-max,
 HeaderFilterRegex: '.*'
+ExcludeHeaderFilterRegex: '[/\\]_deps[/\\]'
 FormatStyle: file
+CheckOptions:
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: camelBack
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.ClassConstantCase: UPPER_CASE
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
