@@ -1,26 +1,29 @@
-#!/bin/bash
-source_path="$1"
+#!/usr/bin/env bash
+# Lists the REAPER API functions that the sources use but src/main.cpp doesn't
+# import, as entries for its list. Fails when there are any: calling them would
+# crash REAPER.
+# Usage: reaperapi-funcs.sh <path to reaper_plugin_functions.h> <source directory>
+set -euo pipefail
 
-reaperapi_header_path=$(find . -name reaper_plugin_functions.h | head -n 1)
+header="$1"
+sources="$2"
 
-function_names=$(grep -o 'REAPERAPI_WANT_[a-zA-Z0-9_]*' "$reaperapi_header_path" | sort | uniq)
-function_names=${function_names//REAPERAPI_WANT_REAPERAPI_MINIMAL/}
+temporary="$(mktemp -d)"
+trap 'rm -rf "$temporary"' EXIT
 
-res=""
+grep -oE 'REAPERAPI_WANT_[A-Za-z0-9_]+' "$header" | sed 's/^REAPERAPI_WANT_//' |
+    LC_ALL=C sort -u >"$temporary/api"
 
-echo "// working"
+# Any mention counts, since a function can also be passed on as a pointer.
+find "$sources" \( -name '*.cpp' -o -name '*.h' \) ! -name '*_test.cpp' ! -path '*/testing/*' -exec cat {} + |
+    grep -vE '(REQUIRED|OPTIONAL)_API\(' | grep -oE '\b[A-Za-z_][A-Za-z0-9_]*\b' |
+    LC_ALL=C sort -u >"$temporary/used"
 
-for function in $function_names; do
-    function=${function//REAPERAPI_WANT_/}
-    if [ -z "$function" ]; then
-        continue
-    fi
-    if grep -q -r -h "$function" --exclude=reaper_plugin\*.h --include=\*.cpp --include=\*.h --include=\*.hpp  "$source_path"; then
-        # res+="#define REAPERAPI_WANT_${function}\n"
-        res+="REQUIRED_API(${function}),\n"
-    fi
-done
+grep -oE '(REQUIRED|OPTIONAL)_API\([A-Za-z0-9_]+\),' "$sources/main.cpp" | sed -E 's/.*\((.*)\),/\1/' |
+    LC_ALL=C sort -u >"$temporary/imported"
 
-res=${res%,*}${res##*,}
+LC_ALL=C comm -12 "$temporary/api" "$temporary/used" |
+    LC_ALL=C comm -23 - "$temporary/imported" >"$temporary/missing"
 
-echo -e "$res"
+sed 's/.*/    REQUIRED_API(&),/' "$temporary/missing"
+[ ! -s "$temporary/missing" ]

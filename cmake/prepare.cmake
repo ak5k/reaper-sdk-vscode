@@ -1,23 +1,6 @@
 include_guard(GLOBAL)
 include(FetchContent)
 
-# Reuse already populated dependency sources across cache resets.
-file(
-    GLOB _fetchcontent_source_dirs
-    LIST_DIRECTORIES true
-    "${FETCHCONTENT_BASE_DIR}/*-src"
-)
-foreach(_source_dir IN LISTS _fetchcontent_source_dirs)
-    cmake_path(GET _source_dir FILENAME _content_name)
-    string(REGEX REPLACE "-src$" "" _content_name "${_content_name}")
-    string(TOUPPER "${_content_name}" _content_name_upper)
-    set("FETCHCONTENT_SOURCE_DIR_${_content_name_upper}"
-        "${_source_dir}"
-        CACHE PATH
-        "Override ${_content_name} FetchContent source dir"
-    )
-endforeach()
-
 # ── Project metadata ─────────────────────────────────────────────────────────
 
 set(PROJECT_VENDOR "MyUsername")
@@ -28,62 +11,42 @@ set(PROJECT_VERSION_COMMIT "unknown")
 set(PROJECT_VERSION_BRANCH "unknown")
 set(PROJECT_VERSION_TWEAK "0")
 
-# return()
-
 find_package(Git REQUIRED)
 
 # ── Version from git tags ────────────────────────────────────────────────────
-# Parses the most recent tag matching v?X.Y.Z[(-branch)][.tweak] to derive
-# the project version. Falls back to 0.0.0 if no matching tag is found.
+# Reads the latest tag that this commit contains: v1.2.3, or v1.2.3-branch.4 for a
+# prerelease, whose number becomes the tweak version. Without tags, as in a shallow
+# clone, the version is 0.0.0.
 
 execute_process(
-    COMMAND ${GIT_EXECUTABLE} tag --list --sort=-version:refname
+    COMMAND ${GIT_EXECUTABLE} describe --tags --abbrev=0 --match "v[0-9]*"
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    OUTPUT_VARIABLE _git_tags
+    OUTPUT_VARIABLE _git_tag
     OUTPUT_STRIP_TRAILING_WHITESPACE
     ERROR_QUIET
 )
-string(REPLACE "\n" ";" _git_tags "${_git_tags}")
-foreach(_git_tag IN LISTS _git_tags)
-    if(_git_tag MATCHES "^v?[0-9]+\\.[0-9]+\\.[0-9]+")
-        string(
-            REGEX MATCH "^v?([0-9]+\\.[0-9]+\\.[0-9]+)"
-            _ignored
-            "${_git_tag}"
-        )
-        set(_version "${CMAKE_MATCH_1}")
-        string(
-            REGEX REPLACE "^v?[0-9]+\\.[0-9]+\\.[0-9]+"
-            ""
-            _remainder
-            "${_git_tag}"
-        )
-        if(_remainder MATCHES "\\.[0-9]+$")
-            string(REGEX MATCH "[0-9]+$" PROJECT_VERSION_TWEAK "${_remainder}")
-        endif()
-        break()
+if(_git_tag MATCHES "^v([0-9]+\\.[0-9]+\\.[0-9]+)(-.*\\.([0-9]+))?$")
+    set(_version "${CMAKE_MATCH_1}")
+    if(CMAKE_MATCH_3)
+        set(PROJECT_VERSION_TWEAK "${CMAKE_MATCH_3}")
     endif()
-endforeach()
-
+endif()
 set(_version "${_version}.${PROJECT_VERSION_TWEAK}")
 
 if(DEFINED ENV{GITHUB_RUN_NUMBER} AND NOT "$ENV{GITHUB_RUN_NUMBER}" STREQUAL "")
     set(PROJECT_VERSION_BUILD "$ENV{GITHUB_RUN_NUMBER}")
 endif()
 
-if(DEFINED ENV{GITHUB_SHA} AND NOT "$ENV{GITHUB_SHA}" STREQUAL "")
-    set(PROJECT_VERSION_COMMIT "$ENV{GITHUB_SHA}")
-else()
-    execute_process(
-        COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_VARIABLE _git_head_commit
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(NOT "${_git_head_commit}" STREQUAL "")
-        set(PROJECT_VERSION_COMMIT "${_git_head_commit}")
-    endif()
+# Not GITHUB_SHA, which is another commit when a workflow checks out a tag.
+execute_process(
+    COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE _git_head_commit
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+)
+if(NOT "${_git_head_commit}" STREQUAL "")
+    set(PROJECT_VERSION_COMMIT "${_git_head_commit}")
 endif()
 
 if(DEFINED ENV{GITHUB_REF_NAME} AND NOT "$ENV{GITHUB_REF_NAME}" STREQUAL "")

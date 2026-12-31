@@ -1,62 +1,57 @@
 include_guard(GLOBAL)
-include(FetchContent)
-
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 FetchContent_Declare(
     WDL
     GIT_REPOSITORY https://github.com/justinfrankel/WDL
-    GIT_TAG "origin/main"
+    GIT_TAG origin/main
     SYSTEM
+    EXCLUDE_FROM_ALL
 )
 
 FetchContent_Declare(
-    reaper_sdk
+    reaper-sdk
     GIT_REPOSITORY https://github.com/justinfrankel/reaper-sdk
-    GIT_TAG "origin/main"
+    GIT_TAG origin/main
     SYSTEM
+    EXCLUDE_FROM_ALL
 )
 
-FetchContent_MakeAvailable(WDL reaper_sdk)
+FetchContent_MakeAvailable(WDL reaper-sdk)
 
-FetchContent_GetProperties(WDL SOURCE_DIR _wdl_source_dir)
-FetchContent_GetProperties(reaper_sdk SOURCE_DIR _reaper_sdk_source_dir)
-
-if(NOT _wdl_source_dir OR NOT EXISTS "${_wdl_source_dir}/WDL")
-    message(FATAL_ERROR "WDL source directory was not fetched correctly.")
-endif()
-if(NOT _reaper_sdk_source_dir OR NOT EXISTS "${_reaper_sdk_source_dir}/sdk")
-    message(
-        FATAL_ERROR
-        "reaper-sdk source directory was not fetched correctly."
+# WDL and reaper-sdk follow a branch, so the log has to tell what a build contains.
+foreach(dependency wdl reaper-sdk)
+    execute_process(
+        COMMAND ${GIT_EXECUTABLE} log -1 --format=%H
+        WORKING_DIRECTORY ${${dependency}_SOURCE_DIR}
+        OUTPUT_VARIABLE DEPENDENCY_COMMIT
+        OUTPUT_STRIP_TRAILING_WHITESPACE
     )
-endif()
+    message(STATUS "${dependency} commit: ${DEPENDENCY_COMMIT}")
+endforeach()
 
 # FindWDL.cmake resolves from this variable.
-set(WDL_ROOT_DIR "${_wdl_source_dir}")
+set(WDL_ROOT_DIR "${wdl_SOURCE_DIR}")
 find_package(WDL REQUIRED)
 
-# Ensure the REAPER SDK sees the WDL tree in the expected location.
-execute_process(
-    COMMAND
-        ${CMAKE_COMMAND} -E create_symlink "${_wdl_source_dir}/WDL"
-        "${_reaper_sdk_source_dir}/WDL"
-)
-
-if(NOT TARGET reaper-sdk)
-    add_library(reaper-sdk INTERFACE)
-    target_include_directories(
-        reaper-sdk
-        SYSTEM
-        INTERFACE "${_reaper_sdk_source_dir}/sdk"
+if(NOT WIN32)
+    # reaper_plugin.h includes ../WDL/swell/swell.h.
+    file(
+        CREATE_LINK "${wdl_SOURCE_DIR}/WDL" "${reaper-sdk_SOURCE_DIR}/WDL"
+        SYMBOLIC
     )
-    target_link_libraries(reaper-sdk INTERFACE WDL::WDL)
 endif()
 
+add_library(reaper-sdk INTERFACE)
+target_include_directories(
+    reaper-sdk
+    SYSTEM
+    INTERFACE "${reaper-sdk_SOURCE_DIR}/sdk"
+)
+target_link_libraries(reaper-sdk INTERFACE WDL::WDL)
 target_link_libraries(${PROJECT_NAME}_lib PUBLIC reaper-sdk)
+if(WIN32)
+    target_compile_definitions(${PROJECT_NAME}_lib PUBLIC NOMINMAX UNICODE)
+endif()
 
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     if(WIN32)
@@ -70,15 +65,8 @@ if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX
         "${USER_CONFIG_DIR}/REAPER"
         CACHE PATH
-        "REAPER resource path where to install ReaPack"
+        "REAPER resource path where to install the plug-in"
         FORCE
-    )
-endif()
-
-if(NOT TARGET ${PROJECT_NAME})
-    message(
-        FATAL_ERROR
-        "Include cmake/reaper-plugin.cmake after add_library(${PROJECT_NAME} ...)."
     )
 endif()
 
@@ -98,15 +86,6 @@ set_target_properties(
             "" # disable the "lib" prefix
         OUTPUT_NAME "reaper_${PROJECT_NAME}-${ARCH_NAME}"
 )
-set_target_properties(
-    ${PROJECT_NAME}_lib
-    PROPERTIES POSITION_INDEPENDENT_CODE ON
-)
-set_target_properties(
-    ${PROJECT_NAME}_lib
-    ${PROJECT_NAME}
-    PROPERTIES CXX_VISIBILITY_PRESET hidden
-)
 
 set(REAPER_USER_PLUGINS "UserPlugins")
 install(
@@ -124,57 +103,5 @@ if(WIN32)
         FILES $<TARGET_PDB_FILE:${PROJECT_NAME}>
         DESTINATION "${REAPER_USER_PLUGINS}"
         OPTIONAL
-    )
-endif()
-
-if(MSVC)
-    foreach(
-        arg
-        CMAKE_C_FLAGS_DEBUG
-        CMAKE_CXX_FLAGS_DEBUG
-        CMAKE_C_FLAGS_RELEASE
-        CMAKE_CXX_FLAGS_RELEASE
-        CMAKE_C_FLAGS_RELWITHDEBINFO
-        CMAKE_CXX_FLAGS_RELWITHDEBINFO
-        CMAKE_C_FLAGS_MINSIZEREL
-        CMAKE_CXX_FLAGS_MINSIZEREL
-    )
-        # Embed debug information in the object files
-        string(REGEX REPLACE "/Z[iI]" "/Z7" ${arg} "${${arg}}")
-    endforeach()
-
-    add_compile_options(
-        # Exception handling model
-        /EHsc
-        # Enhance optimized debugging
-        $<$<NOT:$<CONFIG:Debug>>:/Zo>
-        # Eliminate duplicate strings
-        $<$<NOT:$<CONFIG:Debug>>:/GF>
-        # Enable function-level linking
-        $<$<NOT:$<CONFIG:Debug>>:/Gy>
-        # Remove unreferenced COMDAT
-        $<$<NOT:$<CONFIG:Debug>>:/Zc:inline>
-    )
-
-    if(NOT CMAKE_PROJECT_VERSION_TWEAK EQUAL "1")
-        add_link_options(
-            # Remove unreferenced code
-            $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>
-            # Remove duplicate sections
-            $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>
-            # Use relative path to the PDB file to avoid exposing the full path
-            /PDBALTPATH:%_PDB%
-        )
-    endif()
-endif()
-
-if(WIN32)
-    target_compile_definitions(${PROJECT_NAME}_lib PUBLIC NOMINMAX UNICODE)
-endif()
-
-if(NOT MSVC)
-    target_compile_options(
-        ${PROJECT_NAME}_lib
-        PUBLIC -fsigned-char -fstack-protector-strong -fdiagnostics-color
     )
 endif()

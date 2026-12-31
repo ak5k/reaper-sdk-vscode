@@ -1,562 +1,301 @@
 {
-    "version": 3,
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 31,
+        "patch": 0
+    },
     "configurePresets": [
         {
             "name": "base",
             "hidden": true,
-            "binaryDir": "${sourceDir}/build",
+            "binaryDir": "${sourceDir}/build/${presetName}",
             "cacheVariables": {
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
             }
         },
         {
-            "name": "windows-msvc",
-            "displayName": "Windows MSVC x64",
+            "name": "windows",
+            "displayName": "Windows x64 (Visual Studio)",
             "inherits": "base",
-            "binaryDir": "${sourceDir}/build/windows-msvc-vs",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Windows"
-            }
-        },
-        {
-            "name": "windows-clangcl",
-            "displayName": "Windows ClangCL x64",
-            "inherits": "base",
-            "binaryDir": "${sourceDir}/build/windows-clangcl-vs",
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
                 "rhs": "Windows"
             },
-            "cacheVariables": {
-                "CMAKE_GENERATOR_TOOLSET": "ClangCL"
-            }
+            "architecture": "x64"
         },
         {
-            "name": "windows-msvc-ninja",
-            "displayName": "Windows MSVC Ninja x64",
-            "hidden": true,
+            "name": "macos",
+            "displayName": "macOS Debug",
             "inherits": "base",
-            "generator": "Ninja",
-            "binaryDir": "${sourceDir}/build/windows-msvc-ninja",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Windows"
-            }
-        },
-        {
-            "name": "windows-msvc-ninja-debug",
-            "displayName": "Windows MSVC Ninja x64 Debug",
-            "inherits": "windows-msvc-ninja",
-            "binaryDir": "${sourceDir}/build/windows-msvc-ninja-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "windows-msvc-ninja-release",
-            "displayName": "Windows MSVC Ninja x64 Release",
-            "inherits": "windows-msvc-ninja",
-            "binaryDir": "${sourceDir}/build/windows-msvc-ninja-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "windows-msvc-ninja-relwithdebinfo",
-            "displayName": "Windows MSVC Ninja x64 RelWithDebInfo",
-            "inherits": "windows-msvc-ninja",
-            "binaryDir": "${sourceDir}/build/windows-msvc-ninja-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "windows-clang-ninja",
-            "displayName": "Windows LLVM Clang Ninja x64",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Ninja",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Windows"
-            },
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++"
-            }
-        },
-        {
-            "name": "windows-clang-ninja-debug",
-            "displayName": "Windows LLVM Clang Ninja x64 Debug",
-            "inherits": "windows-clang-ninja",
-            "binaryDir": "${sourceDir}/build/windows-clang-ninja-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "windows-clang-ninja-release",
-            "displayName": "Windows LLVM Clang Ninja x64 Release",
-            "inherits": "windows-clang-ninja",
-            "binaryDir": "${sourceDir}/build/windows-clang-ninja-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "windows-clang-ninja-relwithdebinfo",
-            "displayName": "Windows LLVM Clang Ninja x64 RelWithDebInfo",
-            "inherits": "windows-clang-ninja",
-            "binaryDir": "${sourceDir}/build/windows-clang-ninja-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "linux-gcc-ninja",
-            "displayName": "Linux GCC Ninja",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Ninja",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_CXX_COMPILER": "g++"
-            }
-        },
-        {
-            "name": "linux-gcc-ninja-debug",
-            "displayName": "Linux GCC Ninja Debug",
-            "inherits": "linux-gcc-ninja",
-            "binaryDir": "${sourceDir}/build/linux-gcc-ninja-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "linux-gcc-ninja-release",
-            "displayName": "Linux GCC Ninja Release",
-            "inherits": "linux-gcc-ninja",
-            "binaryDir": "${sourceDir}/build/linux-gcc-ninja-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux-gcc-ninja-relwithdebinfo",
-            "displayName": "Linux GCC Ninja RelWithDebInfo",
-            "inherits": "linux-gcc-ninja",
-            "binaryDir": "${sourceDir}/build/linux-gcc-ninja-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "linux-gcc-makefiles",
-            "displayName": "Linux GCC Unix Makefiles",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Unix Makefiles",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "gcc",
-                "CMAKE_CXX_COMPILER": "g++"
-            }
-        },
-        {
-            "name": "linux-gcc-makefiles-debug",
-            "displayName": "Linux GCC Unix Makefiles Debug",
-            "inherits": "linux-gcc-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-gcc-makefiles-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "linux-gcc-makefiles-release",
-            "displayName": "Linux GCC Unix Makefiles Release",
-            "inherits": "linux-gcc-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-gcc-makefiles-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux-gcc-makefiles-relwithdebinfo",
-            "displayName": "Linux GCC Unix Makefiles RelWithDebInfo",
-            "inherits": "linux-gcc-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-gcc-makefiles-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "linux-clang",
-            "displayName": "Linux LLVM Clang Ninja",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Ninja",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++"
-            }
-        },
-        {
-            "name": "linux-clang-debug",
-            "displayName": "Linux LLVM Clang Ninja Debug",
-            "inherits": "linux-clang",
-            "binaryDir": "${sourceDir}/build/linux-clang-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "linux-clang-release",
-            "displayName": "Linux LLVM Clang Ninja Release",
-            "inherits": "linux-clang",
-            "binaryDir": "${sourceDir}/build/linux-clang-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux-clang-relwithdebinfo",
-            "displayName": "Linux LLVM Clang Ninja RelWithDebInfo",
-            "inherits": "linux-clang",
-            "binaryDir": "${sourceDir}/build/linux-clang-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "linux-clang-makefiles",
-            "displayName": "Linux LLVM Clang Unix Makefiles",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Unix Makefiles",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++"
-            }
-        },
-        {
-            "name": "linux-clang-makefiles-debug",
-            "displayName": "Linux LLVM Clang Unix Makefiles Debug",
-            "inherits": "linux-clang-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-clang-makefiles-debug",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "linux-clang-makefiles-release",
-            "displayName": "Linux LLVM Clang Unix Makefiles Release",
-            "inherits": "linux-clang-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-clang-makefiles-release",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux-clang-makefiles-relwithdebinfo",
-            "displayName": "Linux LLVM Clang Unix Makefiles RelWithDebInfo",
-            "inherits": "linux-clang-makefiles",
-            "binaryDir": "${sourceDir}/build/linux-clang-makefiles-relwithdebinfo",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "macos-appleclang-ninja",
-            "displayName": "macOS AppleClang Ninja",
-            "hidden": true,
-            "inherits": "base",
-            "generator": "Ninja",
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",
                 "rhs": "Darwin"
             },
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "macos-release",
+            "displayName": "macOS Release",
+            "inherits": "base",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            },
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "linux",
+            "displayName": "Linux Debug",
+            "inherits": "base",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "linux-release",
+            "displayName": "Linux Release",
+            "inherits": "base",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "ci",
+            "inherits": "base",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "generator": "Ninja",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "WARNINGS_AS_ERRORS": "ON",
+                "CLANG_TIDY_ENABLE": "OFF"
+            }
+        },
+        {
+            "name": "ci-debug",
+            "inherits": "ci",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "tidy",
+            "inherits": "ci-debug",
+            "cacheVariables": {
+                "CLANG_TIDY_ENABLE": "ON",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++"
+            }
+        },
+        {
+            "name": "benchmark",
+            "inherits": "ci",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "ENABLE_BENCHMARK_TESTS": "ON"
+            }
+        },
+        {
+            "name": "sanitizer",
+            "hidden": true,
+            "inherits": "ci-debug",
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "clang",
                 "CMAKE_CXX_COMPILER": "clang++"
             }
         },
         {
-            "name": "macos-appleclang-ninja-debug",
-            "displayName": "macOS AppleClang Ninja Debug",
-            "inherits": "macos-appleclang-ninja",
-            "binaryDir": "${sourceDir}/build/macos-appleclang-ninja-debug",
+            "name": "asan",
+            "inherits": "sanitizer",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
+                "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all"
             }
         },
         {
-            "name": "macos-appleclang-ninja-release",
-            "displayName": "macOS AppleClang Ninja Release",
-            "inherits": "macos-appleclang-ninja",
-            "binaryDir": "${sourceDir}/build/macos-appleclang-ninja-release",
+            "name": "tsan",
+            "inherits": "sanitizer",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
+                "CMAKE_C_FLAGS": "-fsanitize=thread",
+                "CMAKE_CXX_FLAGS": "-fsanitize=thread"
             }
         },
         {
-            "name": "macos-appleclang-ninja-relwithdebinfo",
-            "displayName": "macOS AppleClang Ninja RelWithDebInfo",
-            "inherits": "macos-appleclang-ninja",
-            "binaryDir": "${sourceDir}/build/macos-appleclang-ninja-relwithdebinfo",
+            "name": "rtsan",
+            "inherits": "sanitizer",
             "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo"
-            }
-        },
-        {
-            "name": "macos-appleclang-xcode",
-            "displayName": "macOS AppleClang Xcode",
-            "inherits": "base",
-            "generator": "Xcode",
-            "binaryDir": "${sourceDir}/build/macos-appleclang-xcode",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Darwin"
+                "CMAKE_C_FLAGS": "-fsanitize=realtime",
+                "CMAKE_CXX_FLAGS": "-fsanitize=realtime"
             }
         }
     ],
     "buildPresets": [
         {
-            "name": "windows-msvc-debug",
-            "configurePreset": "windows-msvc",
+            "name": "windows",
+            "displayName": "Windows x64 Debug",
+            "configurePreset": "windows",
             "configuration": "Debug"
         },
         {
-            "name": "windows-msvc-release",
-            "configurePreset": "windows-msvc",
+            "name": "windows-release",
+            "displayName": "Windows x64 Release",
+            "configurePreset": "windows",
             "configuration": "Release"
         },
         {
-            "name": "windows-msvc-relwithdebinfo",
-            "configurePreset": "windows-msvc",
-            "configuration": "RelWithDebInfo"
+            "name": "macos",
+            "configurePreset": "macos"
         },
         {
-            "name": "windows-clangcl-debug",
-            "configurePreset": "windows-clangcl",
-            "configuration": "Debug"
+            "name": "macos-release",
+            "configurePreset": "macos-release"
         },
         {
-            "name": "windows-clangcl-release",
-            "configurePreset": "windows-clangcl",
-            "configuration": "Release"
+            "name": "linux",
+            "configurePreset": "linux"
         },
         {
-            "name": "windows-clangcl-relwithdebinfo",
-            "configurePreset": "windows-clangcl",
-            "configuration": "RelWithDebInfo"
+            "name": "linux-release",
+            "configurePreset": "linux-release"
         },
         {
-            "name": "windows-msvc-ninja-debug",
-            "configurePreset": "windows-msvc-ninja-debug"
+            "name": "ci",
+            "configurePreset": "ci"
         },
         {
-            "name": "windows-msvc-ninja-release",
-            "configurePreset": "windows-msvc-ninja-release"
+            "name": "ci-debug",
+            "configurePreset": "ci-debug"
         },
         {
-            "name": "windows-msvc-ninja-relwithdebinfo",
-            "configurePreset": "windows-msvc-ninja-relwithdebinfo"
+            "name": "tidy",
+            "configurePreset": "tidy"
         },
         {
-            "name": "windows-clang-ninja-debug",
-            "configurePreset": "windows-clang-ninja-debug"
+            "name": "benchmark",
+            "configurePreset": "benchmark"
         },
         {
-            "name": "windows-clang-ninja-release",
-            "configurePreset": "windows-clang-ninja-release"
+            "name": "asan",
+            "configurePreset": "asan"
         },
         {
-            "name": "windows-clang-ninja-relwithdebinfo",
-            "configurePreset": "windows-clang-ninja-relwithdebinfo"
+            "name": "tsan",
+            "configurePreset": "tsan"
         },
         {
-            "name": "linux-gcc-ninja-debug",
-            "configurePreset": "linux-gcc-ninja-debug"
-        },
-        {
-            "name": "linux-gcc-ninja-release",
-            "configurePreset": "linux-gcc-ninja-release"
-        },
-        {
-            "name": "linux-gcc-ninja-relwithdebinfo",
-            "configurePreset": "linux-gcc-ninja-relwithdebinfo"
-        },
-        {
-            "name": "linux-gcc-makefiles-debug",
-            "configurePreset": "linux-gcc-makefiles-debug"
-        },
-        {
-            "name": "linux-gcc-makefiles-release",
-            "configurePreset": "linux-gcc-makefiles-release"
-        },
-        {
-            "name": "linux-gcc-makefiles-relwithdebinfo",
-            "configurePreset": "linux-gcc-makefiles-relwithdebinfo"
-        },
-        {
-            "name": "linux-clang-debug",
-            "configurePreset": "linux-clang-debug"
-        },
-        {
-            "name": "linux-clang-release",
-            "configurePreset": "linux-clang-release"
-        },
-        {
-            "name": "linux-clang-relwithdebinfo",
-            "configurePreset": "linux-clang-relwithdebinfo"
-        },
-        {
-            "name": "linux-clang-makefiles-debug",
-            "configurePreset": "linux-clang-makefiles-debug"
-        },
-        {
-            "name": "linux-clang-makefiles-release",
-            "configurePreset": "linux-clang-makefiles-release"
-        },
-        {
-            "name": "linux-clang-makefiles-relwithdebinfo",
-            "configurePreset": "linux-clang-makefiles-relwithdebinfo"
-        },
-        {
-            "name": "macos-appleclang-ninja-debug",
-            "configurePreset": "macos-appleclang-ninja-debug"
-        },
-        {
-            "name": "macos-appleclang-ninja-release",
-            "configurePreset": "macos-appleclang-ninja-release"
-        },
-        {
-            "name": "macos-appleclang-ninja-relwithdebinfo",
-            "configurePreset": "macos-appleclang-ninja-relwithdebinfo"
-        },
-        {
-            "name": "macos-appleclang-xcode-debug",
-            "configurePreset": "macos-appleclang-xcode",
-            "configuration": "Debug"
-        },
-        {
-            "name": "macos-appleclang-xcode-release",
-            "configurePreset": "macos-appleclang-xcode",
-            "configuration": "Release"
-        },
-        {
-            "name": "macos-appleclang-xcode-relwithdebinfo",
-            "configurePreset": "macos-appleclang-xcode",
-            "configuration": "RelWithDebInfo"
+            "name": "rtsan",
+            "configurePreset": "rtsan"
         }
     ],
     "testPresets": [
         {
-            "name": "windows-msvc-debug",
-            "configurePreset": "windows-msvc",
+            "name": "base",
+            "hidden": true,
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "noTestsAction": "error"
+            }
+        },
+        {
+            "name": "windows",
+            "inherits": "base",
+            "configurePreset": "windows",
             "configuration": "Debug"
         },
         {
-            "name": "windows-msvc-ninja-debug",
-            "configurePreset": "windows-msvc-ninja-debug"
+            "name": "windows-release",
+            "inherits": "base",
+            "configurePreset": "windows",
+            "configuration": "Release"
         },
         {
-            "name": "windows-msvc-ninja-relwithdebinfo",
-            "configurePreset": "windows-msvc-ninja-relwithdebinfo"
+            "name": "macos",
+            "inherits": "base",
+            "configurePreset": "macos"
         },
         {
-            "name": "windows-clang-ninja-debug",
-            "configurePreset": "windows-clang-ninja-debug"
+            "name": "macos-release",
+            "inherits": "base",
+            "configurePreset": "macos-release"
         },
         {
-            "name": "windows-clang-ninja-relwithdebinfo",
-            "configurePreset": "windows-clang-ninja-relwithdebinfo"
+            "name": "linux",
+            "inherits": "base",
+            "configurePreset": "linux"
         },
         {
-            "name": "windows-clangcl-debug",
-            "configurePreset": "windows-clangcl",
-            "configuration": "Debug"
+            "name": "linux-release",
+            "inherits": "base",
+            "configurePreset": "linux-release"
         },
         {
-            "name": "windows-clangcl-relwithdebinfo",
-            "configurePreset": "windows-clangcl",
-            "configuration": "RelWithDebInfo"
+            "name": "ci",
+            "inherits": "base",
+            "configurePreset": "ci"
         },
         {
-            "name": "linux-gcc-ninja-debug",
-            "configurePreset": "linux-gcc-ninja-debug"
+            "name": "ci-debug",
+            "inherits": "base",
+            "configurePreset": "ci-debug"
         },
         {
-            "name": "linux-gcc-ninja-relwithdebinfo",
-            "configurePreset": "linux-gcc-ninja-relwithdebinfo"
+            "name": "tidy",
+            "inherits": "base",
+            "configurePreset": "tidy"
         },
         {
-            "name": "linux-gcc-makefiles-debug",
-            "configurePreset": "linux-gcc-makefiles-debug"
+            "name": "benchmark",
+            "inherits": "base",
+            "configurePreset": "benchmark",
+            "filter": {
+                "include": {
+                    "label": "benchmark"
+                }
+            }
         },
         {
-            "name": "linux-gcc-makefiles-relwithdebinfo",
-            "configurePreset": "linux-gcc-makefiles-relwithdebinfo"
+            "name": "asan",
+            "inherits": "base",
+            "configurePreset": "asan"
         },
         {
-            "name": "linux-clang-debug",
-            "configurePreset": "linux-clang-debug"
+            "name": "tsan",
+            "inherits": "base",
+            "configurePreset": "tsan"
         },
         {
-            "name": "linux-clang-relwithdebinfo",
-            "configurePreset": "linux-clang-relwithdebinfo"
-        },
-        {
-            "name": "linux-clang-makefiles-debug",
-            "configurePreset": "linux-clang-makefiles-debug"
-        },
-        {
-            "name": "linux-clang-makefiles-relwithdebinfo",
-            "configurePreset": "linux-clang-makefiles-relwithdebinfo"
-        },
-        {
-            "name": "macos-appleclang-ninja-debug",
-            "configurePreset": "macos-appleclang-ninja-debug"
-        },
-        {
-            "name": "macos-appleclang-ninja-relwithdebinfo",
-            "configurePreset": "macos-appleclang-ninja-relwithdebinfo"
-        },
-        {
-            "name": "macos-appleclang-xcode-debug",
-            "configurePreset": "macos-appleclang-xcode",
-            "configuration": "Debug"
-        },
-        {
-            "name": "macos-appleclang-xcode-relwithdebinfo",
-            "configurePreset": "macos-appleclang-xcode",
-            "configuration": "RelWithDebInfo"
+            "name": "rtsan",
+            "inherits": "base",
+            "configurePreset": "rtsan"
         }
     ]
 }

@@ -1,97 +1,86 @@
 include_guard(GLOBAL)
 
-if(NOT TARGET ${PROJECT_NAME}_lib OR NOT TARGET ${PROJECT_NAME})
-    message(
-        FATAL_ERROR
-        "Include cmake/compiler.cmake after targets are defined."
-    )
-endif()
+option(WARNINGS_AS_ERRORS "Treat compiler warnings as errors, as CI does" OFF)
 
 # --- Warning flags (edit these to taste) ---
 set(PROJECT_MSVC_WARNING_FLAGS
     /W3
-    /WX
+    $<$<BOOL:${WARNINGS_AS_ERRORS}>:/WX>
+    /wd4018 # signed/unsigned mismatch
     /wd4244 # conversion, possible loss of data
     /wd4267 # size_t to int conversion
     /wd4305 # truncation from double to float
-    /wd4714 # function marked as __forceinline not inlined
-    /wd4996 # deprecated functions
+    /wd4838 # narrowing conversion
+    /wd4996 # "unsafe" standard C functions such as strncpy
 )
 set(PROJECT_GCC_CLANG_WARNING_FLAGS
     -Wall
     -Wextra
-    -Werror
+    $<$<BOOL:${WARNINGS_AS_ERRORS}>:-Werror>
     -Wno-conversion
     -Wno-sign-conversion
+    -Wno-sign-compare
+    -Wno-float-conversion
+    -Wno-narrowing
+    # REAPER's callbacks have parameters that a plug-in doesn't always use.
+    -Wno-unused-parameter
+    $<$<CXX_COMPILER_ID:GNU>:-Wno-arith-conversion>
 )
-
-set(PROJECT_X86_SIMD_FLAGS)
-string(TOLOWER "${CMAKE_CXX_COMPILER_TARGET}" _compiler_target_lower)
-string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _processor_lower)
-if(
-    NOT _compiler_target_lower MATCHES "^(arm.*|aarch64)"
-    AND NOT _processor_lower MATCHES "^(arm.*|aarch64)$"
-)
-    if(MSVC)
-        set(PROJECT_X86_SIMD_FLAGS /arch:AVX2)
-    else()
-        set(PROJECT_X86_SIMD_FLAGS -mavx2 -mfma)
-    endif()
-endif()
 
 if(MSVC)
-    foreach(
-        _flags_var
-        CMAKE_CXX_FLAGS_RELEASE
-        CMAKE_CXX_FLAGS_RELWITHDEBINFO
-        CMAKE_CXX_FLAGS_MINSIZEREL
-    )
-        if(${_flags_var} MATCHES "/Ob2")
-            string(REPLACE "/Ob2" "/Ob3" ${_flags_var} "${${_flags_var}}")
-            set(${_flags_var} "${${_flags_var}}" CACHE STRING "" FORCE)
-        endif()
-    endforeach()
-
     set(_compile_flags
         ${PROJECT_MSVC_WARNING_FLAGS}
-        $<$<NOT:$<CONFIG:Debug>>:/Oi
-        /GF
-        /Gy
-        /Gw
-        /fp:fast
-        ${PROJECT_X86_SIMD_FLAGS}>
+        /utf-8
+        /EHsc
+        # Optimized debugging, intrinsics, pooled strings, COMDAT functions and data
+        $<$<NOT:$<CONFIG:Debug>>:/Zo>
+        $<$<NOT:$<CONFIG:Debug>>:/Oi>
+        $<$<NOT:$<CONFIG:Debug>>:/GF>
+        $<$<NOT:$<CONFIG:Debug>>:/Gy>
+        $<$<NOT:$<CONFIG:Debug>>:/Gw>
+        $<$<NOT:$<CONFIG:Debug>>:/Zc:inline>
+        $<$<NOT:$<CONFIG:Debug>>:/fp:fast>
+    )
+    set(_link_flags
+        # Drop unreferenced code and duplicate sections
+        $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>
+        $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>
+        # Store the file name of the PDB instead of its full path
+        /PDBALTPATH:%_PDB%
     )
 else()
     set(_compile_flags
         ${PROJECT_GCC_CLANG_WARNING_FLAGS}
-        $<$<NOT:$<CONFIG:Debug>>:-O3
-        -ffast-math
-        -ffunction-sections
-        -fdata-sections
-        -fvisibility-ms-compat
-        -fvisibility-inlines-hidden
-        ${PROJECT_X86_SIMD_FLAGS}>
+        -fdiagnostics-color
+        -fstack-protector-strong
+        # REAPER and WDL expect a signed char, also on ARM.
+        -fsigned-char
+        $<$<NOT:$<CONFIG:Debug>>:-ffast-math>
+        $<$<NOT:$<CONFIG:Debug>>:-ffunction-sections>
+        $<$<NOT:$<CONFIG:Debug>>:-fdata-sections>
+        # Compilers from Ubuntu's amd64v3 packages, as on GitHub's runners, target
+        # CPUs with AVX2 by default. REAPER also runs on older CPUs.
+        $<$<AND:$<PLATFORM_ID:Linux>,$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},x86_64>>:-march=x86-64>
     )
+    if(APPLE)
+        set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>)
+    else()
+        set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections>)
+    endif()
 endif()
 
-if(MSVC)
-    set(_link_flags $<$<NOT:$<CONFIG:Debug>>:/OPT:REF /OPT:ICF>)
-elseif(APPLE)
-    set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>)
-else()
-    set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections>)
-endif()
+function(set_project_compile_options target)
+    target_compile_options(${target} PRIVATE ${_compile_flags})
+endfunction()
 
-foreach(_target ${PROJECT_NAME} ${PROJECT_NAME}_lib)
-    set_target_properties(
-        ${_target}
-        PROPERTIES
-            INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
-            INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
-            INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE
-    )
-endforeach()
-
+set_project_compile_options(${PROJECT_NAME}_lib)
+set_project_compile_options(${PROJECT_NAME})
 target_link_options(${PROJECT_NAME} PRIVATE ${_link_flags})
-target_compile_options(${PROJECT_NAME} PRIVATE ${_compile_flags})
-target_compile_options(${PROJECT_NAME}_lib PRIVATE ${_compile_flags})
+set_target_properties(
+    ${PROJECT_NAME}
+    ${PROJECT_NAME}_lib
+    PROPERTIES
+        INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE
+        INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE
+        INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE
+)

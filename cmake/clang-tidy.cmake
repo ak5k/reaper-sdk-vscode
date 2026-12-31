@@ -64,6 +64,9 @@ function(enable_clang_tidy_for_targets)
     endif()
 
     set(_clang_tidy_command "${_clang_tidy_executable}")
+    if(WARNINGS_AS_ERRORS)
+        list(APPEND _clang_tidy_command "--warnings-as-errors=*")
+    endif()
     if(WIN32)
         # MSVC release flags (for example /GL) are not understood by clang-tidy's
         # compile simulation and can be reported as unused command-line arguments.
