@@ -208,9 +208,33 @@ jobs:
       - name: Notarize the macOS package
         if: runner.os == 'macOS' && inputs.sign && env.MACOS_NOTARIZATION_USERNAME != ''
         env:
-          MACOS_NOTARIZATION_TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
-          MACOS_NOTARIZATION_PASSWORD: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
-        run: cmake --build build --target notarize
+          TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
+          PASSWORD: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # The keychain needs Developer ID certificates, and no step here imports them.
+          if ! security find-identity -v -p basic | grep -q 'Developer ID Installer'; then
+            echo "::warning::The package is not notarized: the runner has no Developer ID Installer certificate."
+            exit 0
+          fi
+          xcrun notarytool store-credentials notarytool-profile \
+            --apple-id "$MACOS_NOTARIZATION_USERNAME" --team-id "$TEAM_ID" --password "$PASSWORD"
+          cmake -B build -DNOTARIZE_KEYCHAIN_PROFILE=notarytool-profile
+          cmake --build build --target notarize
+
+      - name: Check that the package installs the plugin where REAPER finds it
+        if: runner.os != 'Windows'
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = macOS ]; then
+            files="$(pkgutil --payload-files build/packages/*.pkg)"
+            directory='Library/Application Support/REAPER/UserPlugins'
+          else
+            files="$(dpkg-deb -c build/packages/*.deb)"
+            directory='opt/REAPER/Plugins'
+          fi
+          echo "$files"
+          grep -q "/$directory/reaper_" <<< "$files"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
