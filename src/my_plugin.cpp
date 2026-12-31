@@ -23,11 +23,8 @@ struct ActionState
 
 static ActionState actionState = {0, false};
 
-static custom_action_register_t action = {
-    0,
-    ACTION_ID,
-    STRINGIZE(PROJECT_VENDOR) ": " STRINGIZE(PROJECT_NAME), nullptr,
-    };
+static const char ACTION_NAME[] = STRINGIZE(PROJECT_VENDOR) ": " STRINGIZE(PROJECT_NAME);
+static custom_action_register_t action = {0, ACTION_ID, ACTION_NAME, nullptr};
 
 REAPER_PLUGIN_HINSTANCE hInstance = nullptr;
 
