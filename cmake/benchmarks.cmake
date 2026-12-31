@@ -24,7 +24,11 @@ file(
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*_bench.cpp"
 )
-add_executable(${PROJECT_NAME}_benchmarks ${_benchmark_sources})
+add_executable(
+    ${PROJECT_NAME}_benchmarks
+    ${_benchmark_sources}
+    "${CMAKE_SOURCE_DIR}/src/main.cpp"
+)
 target_link_libraries(
     ${PROJECT_NAME}_benchmarks
     PRIVATE ${PROJECT_NAME}_lib benchmark::benchmark

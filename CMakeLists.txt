@@ -7,6 +7,12 @@ cmake_policy(SET CMP0168 OLD)
 include(cmake/prepare.cmake)
 
 project(MyPlugin VERSION ${_version} LANGUAGES C CXX)
+if(NOT PROJECT_NAME MATCHES "^[A-Za-z][A-Za-z0-9_]*$")
+    message(
+        FATAL_ERROR
+        "The project name is also a C++ namespace: use only letters, digits and _."
+    )
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,8 +53,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(cmake/reaper-plugin.cmake)
 include(cmake/compiler.cmake)
 include(cmake/clang-tidy.cmake)
-include(cmake/packaging.cmake)
 include(cmake/code-signing.cmake)
+include(cmake/packaging.cmake)
 include(cmake/tests.cmake)
 include(cmake/benchmarks.cmake)
 

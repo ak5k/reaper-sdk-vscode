@@ -93,7 +93,8 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "WARNINGS_AS_ERRORS": "ON",
-                "CLANG_TIDY_ENABLE": "OFF"
+                "CLANG_TIDY_ENABLE": "OFF",
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/build/${presetName}/install"
             }
         },
         {
@@ -119,7 +120,8 @@
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_C_COMPILER": "clang",
                 "CMAKE_CXX_COMPILER": "clang++",
-                "ENABLE_BENCHMARK_TESTS": "ON"
+                "ENABLE_BENCHMARK_TESTS": "ON",
+                "CMAKE_LINKER_TYPE": "LLD"
             }
         },
         {
