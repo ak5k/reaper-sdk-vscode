@@ -101,13 +101,6 @@ set(CPACK_PACKAGE_DIRECTORY
     "Common output directory for CPack-generated packages"
 )
 
-# Remove stale package artifacts from previous runs.
-file(MAKE_DIRECTORY "${CPACK_PACKAGE_DIRECTORY}")
-file(GLOB _pkg_dir_entries "${CPACK_PACKAGE_DIRECTORY}/*")
-foreach(_entry IN LISTS _pkg_dir_entries)
-    file(REMOVE_RECURSE "${_entry}")
-endforeach()
-
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY OFF)
 set(CPACK_STRIP_FILES OFF)
 
@@ -181,10 +174,37 @@ if(UNIX AND NOT APPLE)
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${_pkg_homepage}")
     set(CPACK_DEBIAN_PACKAGE_DESCRIPTION "${_pkg_description_long}")
-    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-    # TODO/FIXME: Override CPACK_PACKAGING_INSTALL_PREFIX for system-wide installs,
-    # e.g.: cmake -DCPACK_PACKAGING_INSTALL_PREFIX=/usr/lib/REAPER ...
-    # Defaults to CMAKE_INSTALL_PREFIX if not set.
+    # dpkg would name the architecture of the build machine.
+    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
+    if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+        set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+    elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "i686")
+        set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "i386")
+    elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "armv7l")
+        set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "armhf")
+    elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+        set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "arm64")
+    endif()
+    if(CMAKE_CROSSCOMPILING)
+        # dpkg-shlibdeps finds only the libraries of the build machine. Add the
+        # packages of other libraries that you link to.
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6, libgcc-s1, libstdc++6")
+    else()
+        set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    endif()
+
+    # A package can't install into each user's UserPlugins directory, but REAPER also
+    # loads plug-ins from the Plugins directory next to its executable.
+    # TODO/FIXME: Change the prefix if REAPER is not in /opt/REAPER, the default of
+    # its installer.
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/opt/REAPER")
+    install(
+        TARGETS ${PROJECT_NAME}
+        LIBRARY DESTINATION "Plugins" COMPONENT deb EXCLUDE_FROM_ALL
+    )
+    set(CPACK_INSTALL_CMAKE_PROJECTS
+        "${CMAKE_BINARY_DIR};${PROJECT_NAME};deb;/"
+    )
 endif()
 
 # CPack overwrites CPACK_PACKAGE_FILE_NAME with the source package name at the
