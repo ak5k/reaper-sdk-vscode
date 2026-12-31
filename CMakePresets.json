@@ -130,7 +130,9 @@
             "inherits": "ci-debug",
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++"
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_C_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer"
             }
         },
         {
