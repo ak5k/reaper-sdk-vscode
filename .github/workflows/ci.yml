@@ -11,33 +11,71 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build-matrix.yml
-    with:
-      build_type: Debug
-      run_tests: true
+
+  test-linux:
+    name: test-${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [ci, ci-debug, asan, tsan]
+        os: [ubuntu-latest]
+        include:
+          # The realtime sanitizer needs Clang 20 or later.
+          - preset: rtsan
+            os: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Cache CMake deps
+        uses: actions/cache@v6
+        with:
+          path: build/${{ matrix.preset }}/_deps
+          key: test-${{ matrix.preset }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake') }}
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Check that main.cpp imports every REAPER function in use
+        run: bash tools/reaperapi-funcs.sh build/${{ matrix.preset }}/_deps/reaper-sdk-src/sdk/reaper_plugin_functions.h src
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }} -j
+
+  test-native:
+    name: test-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # The runners' Visual Studio and Xcode versions change, so these use CMake's default generator.
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug -DWARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Debug --output-on-failure -j
 
   clang-format-report:
     name: clang-format report
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Homebrew
-        uses: Homebrew/actions/setup-homebrew@main
-
-      - name: Install latest clang-format and gersemi (Linuxbrew)
-        shell: bash
-        run: |
-          set -euo pipefail
-          brew update
-          brew install clang-format gersemi
-          brew upgrade clang-format gersemi
-
-          echo "$(brew --prefix clang-format)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
-
-          clang-format --version
-          gersemi --version
+        uses: actions/checkout@v7
 
       - name: Check formatting
         shell: bash
@@ -51,6 +89,7 @@ jobs:
             exit 0
           fi
 
+          clang-format --version
           clang-format --dry-run --Werror "${files[@]}"
 
       - name: Check CMake formatting
@@ -65,156 +104,49 @@ jobs:
             exit 0
           fi
 
-          gersemi --check "${cmake_files[@]}"
+          pipx run gersemi --check "${cmake_files[@]}"
 
-  sanitizer:
-    name: Sanitizer ${{ matrix.name }}
+  clang-tidy:
+    name: clang-tidy
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: ASAN+UBSAN+LSAN
-            build_dir: build/asan
-            c_flags: -fsanitize=address,undefined,leak -fno-omit-frame-pointer
-            cxx_flags: -fsanitize=address,undefined,leak -fno-omit-frame-pointer
-            exe_linker_flags: -fsanitize=address,undefined,leak
-            shared_linker_flags: -fsanitize=address,undefined,leak
-            requires_rtsan_probe: false
-          - name: TSAN
-            build_dir: build/tsan
-            c_flags: -fsanitize=thread -fno-omit-frame-pointer
-            cxx_flags: -fsanitize=thread -fno-omit-frame-pointer
-            exe_linker_flags: -fsanitize=thread
-            shared_linker_flags: -fsanitize=thread
-            requires_rtsan_probe: false
-          - name: RTSAN
-            build_dir: build/rtsan
-            c_flags: -fsanitize=realtime -fno-omit-frame-pointer
-            cxx_flags: -fsanitize=realtime -fno-omit-frame-pointer
-            exe_linker_flags: -fsanitize=realtime
-            shared_linker_flags: -fsanitize=realtime
-            requires_rtsan_probe: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup Homebrew
-        uses: Homebrew/actions/setup-homebrew@main
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang clang-tidy
 
-      - name: Install Homebrew packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          brew update
-
-          brew install llvm
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
-
-          cmake --version
-          clang --version
-
-      - name: Probe realtime sanitizer support
-        if: matrix.requires_rtsan_probe
-        id: rtsan-probe
-        shell: bash
-        run: |
-          set -euo pipefail
-          cat > /tmp/rtsan_probe.cpp << 'EOF'
-          int main() { return 0; }
-          EOF
-
-          if clang++ -fsanitize=realtime /tmp/rtsan_probe.cpp -o /tmp/rtsan_probe >/dev/null 2>&1; then
-            echo "supported=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "supported=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Setup sccache
-        uses: mozilla-actions/sccache-action@v0.0.10
-
+      # CMake skips a missing clang-tidy without an error; this lookup fails the step instead.
       - name: Configure
-        if: ${{ !matrix.requires_rtsan_probe || steps.rtsan-probe.outputs.supported == 'true' }}
-        shell: bash
         run: |
-          set -euo pipefail
-          cmake -B ${{ matrix.build_dir }} -G Ninja \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DCMAKE_C_FLAGS="${{ matrix.c_flags }}" \
-            -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}" \
-            -DCMAKE_EXE_LINKER_FLAGS="${{ matrix.exe_linker_flags }}" \
-            -DCMAKE_SHARED_LINKER_FLAGS="${{ matrix.shared_linker_flags }}"
+          clang_tidy="$(command -v clang-tidy)"
+          cmake --preset tidy -DCLANG_TIDY_PATH="$clang_tidy"
 
       - name: Build
-        if: ${{ !matrix.requires_rtsan_probe || steps.rtsan-probe.outputs.supported == 'true' }}
-        run: cmake --build ${{ matrix.build_dir }}
+        run: cmake --build --preset tidy
 
-      - name: Test
-        if: ${{ !matrix.requires_rtsan_probe || steps.rtsan-probe.outputs.supported == 'true' }}
-        run: ctest --test-dir ${{ matrix.build_dir }} --output-on-failure
-
-      - name: RTSAN unavailable note
-        if: ${{ matrix.requires_rtsan_probe && steps.rtsan-probe.outputs.supported != 'true' }}
-        run: |
-          echo "RTSAN is not supported by this LLVM toolchain; skipping job payload."
-
-  benchmark-linux-clang-release:
+  benchmark:
     name: Benchmarks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Setup Homebrew
-        uses: Homebrew/actions/setup-homebrew@main
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang lld llvm
 
-      - name: Install LLVM and Ninja (Linuxbrew)
-        shell: bash
-        run: |
-          set -euo pipefail
-          brew update
-          brew install llvm ninja
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
-          cmake --version
-          clang --version
+      - name: Configure
+        run: cmake --preset benchmark
 
-      - name: Cache CMake deps
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/benchmark-release/_deps
-          key: >-
-            benchmark-linux-clang-release-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', 'src/*_bench.cpp') }}
-
-      - name: Configure (Release, Clang)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake -B build/benchmark-release -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=clang \
-            -DCMAKE_CXX_COMPILER=clang++ \
-            -DENABLE_BENCHMARK_TESTS=ON
-
-      - name: Build benchmarks
-        shell: bash
-        run: |
-          set -euo pipefail
-          cmake --build build/benchmark-release
+      - name: Build
+        run: cmake --build --preset benchmark
 
       - name: Run benchmarks
-        shell: bash
-        run: |
-          set -euo pipefail
-          ctest --test-dir build/benchmark-release --label-regex benchmark --output-on-failure
+        run: ctest --preset benchmark
 
       - name: Upload benchmark JSON artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: benchmark-linux-clang-release-json
-          path: build/benchmark-release/benchmarks/**
+          path: build/benchmark/benchmarks/**
           if-no-files-found: error
