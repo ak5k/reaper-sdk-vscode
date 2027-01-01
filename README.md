@@ -58,12 +58,7 @@ CMake comes from `pipx` because Ubuntu 24.04 and older have one that is too old;
 ### `src/*.cpp` and `src/*.h`
 
 - Source code
-- `main.cpp` imports the REAPER API functions that the plug-in uses. Add each new one to the list in `LoadApi()`. This prints the ones that are missing there:
-
-  ```sh
-  bash tools/reaperapi-funcs.sh build/<preset>/_deps/reaper-sdk-src/sdk/reaper_plugin_functions.h src
-  ```
-
+- `main.cpp` imports the REAPER API functions that the plug-in uses. The build finds them in the sources, so there is no list to maintain.
 - `*_test.cpp` are the unit tests. They run the plug-in in a fake REAPER, `src/testing/fake_reaper.cpp`, which needs the functions that you add, too.
 
 ### `third_party/`

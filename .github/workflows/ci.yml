@@ -41,9 +41,6 @@ jobs:
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
 
-      - name: Check that main.cpp imports every REAPER function in use
-        run: bash tools/reaperapi-funcs.sh build/${{ matrix.preset }}/_deps/reaper-sdk-src/sdk/reaper_plugin_functions.h src
-
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}
 
