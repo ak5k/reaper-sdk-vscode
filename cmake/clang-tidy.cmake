@@ -3,7 +3,8 @@ include_guard(GLOBAL)
 option(CLANG_TIDY_ENABLE "Enable clang-tidy integration for project targets" ON)
 find_program(
     CLANG_TIDY_PATH
-    NAMES clang-tidy
+    NAMES
+        clang-tidy
     HINTS
         /opt/homebrew/opt/llvm/bin
         /usr/local/opt/llvm/bin
@@ -33,25 +34,21 @@ function(enable_clang_tidy_for_targets)
     endif()
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # Clang doesn't know all warning flags of GCC.
-        list(
-            APPEND _clang_tidy_command
-            "--extra-arg=-Wno-unknown-warning-option"
-        )
+        list(APPEND _clang_tidy_command "--extra-arg=-Wno-unknown-warning-option")
     endif()
     if(WIN32)
         # MSVC release flags (for example /GL) are not understood by clang-tidy's
         # compile simulation and can be reported as unused command-line arguments.
-        string(
-            APPEND _clang_tidy_command
-            ";--extra-arg=-Wno-unused-command-line-argument"
-        )
+        string(APPEND _clang_tidy_command ";--extra-arg=-Wno-unused-command-line-argument")
     endif()
 
     foreach(target_name IN LISTS ARGN)
         if(TARGET ${target_name})
             set_target_properties(
                 ${target_name}
-                PROPERTIES CXX_CLANG_TIDY "${_clang_tidy_command}"
+                PROPERTIES
+                    CXX_CLANG_TIDY
+                        "${_clang_tidy_command}"
             )
         endif()
     endforeach()

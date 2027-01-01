@@ -51,16 +51,8 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${_pkg_description_summary}")
 set(CPACK_PACKAGE_HOMEPAGE_URL "${_pkg_homepage}")
 
 # License and readme resources shown in installer UI.
-configure_file(
-    "${CMAKE_SOURCE_DIR}/LICENSE"
-    "${CMAKE_BINARY_DIR}/LICENSE.txt"
-    COPYONLY
-)
-configure_file(
-    "${CMAKE_SOURCE_DIR}/README.md"
-    "${CMAKE_BINARY_DIR}/README.txt"
-    COPYONLY
-)
+configure_file("${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_BINARY_DIR}/LICENSE.txt" COPYONLY)
+configure_file("${CMAKE_SOURCE_DIR}/README.md" "${CMAKE_BINARY_DIR}/README.txt" COPYONLY)
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/LICENSE.txt")
 set(CPACK_RESOURCE_FILE_README "${CMAKE_BINARY_DIR}/README.txt")
 
@@ -85,9 +77,7 @@ else()
     set(CPACK_SYSTEM_NAME "linux-${_pkg_arch}")
 endif()
 
-set(_pkg_file_version
-    "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}"
-)
+set(_pkg_file_version "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}")
 # Debian sorts the prerelease 1.2.3~4 before 1.2.3.
 set(_pkg_deb_version "${_pkg_file_version}")
 if(PROJECT_VERSION_TWEAK GREATER 0)
@@ -95,9 +85,7 @@ if(PROJECT_VERSION_TWEAK GREATER 0)
     string(APPEND _pkg_file_version ".${PROJECT_VERSION_TWEAK}")
 endif()
 
-set(CPACK_PACKAGE_FILE_NAME
-    "${CPACK_PACKAGE_NAME}-${_pkg_file_version}-${CPACK_SYSTEM_NAME}"
-)
+set(CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_NAME}-${_pkg_file_version}-${CPACK_SYSTEM_NAME}")
 
 set(CPACK_PACKAGE_DIRECTORY
     "${CMAKE_BINARY_DIR}/packages"
@@ -149,9 +137,7 @@ if(WIN32)
         set(CPACK_NSIS_CREATE_ICONS_EXTRA
             "CreateShortcut '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\${_pkg_nsis_shortcut_name}.lnk' '${_pkg_nsis_shortcut_target}'"
         )
-        set(CPACK_NSIS_DELETE_ICONS_EXTRA
-            "Delete '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\${_pkg_nsis_shortcut_name}.lnk'"
-        )
+        set(CPACK_NSIS_DELETE_ICONS_EXTRA "Delete '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\${_pkg_nsis_shortcut_name}.lnk'")
     else()
         set(CPACK_NSIS_CREATE_ICONS_EXTRA "")
         set(CPACK_NSIS_DELETE_ICONS_EXTRA "")
@@ -167,10 +153,7 @@ if(APPLE)
     set(CPACK_PRODUCTBUILD_DOMAINS_ANYWHERE OFF)
     set(CPACK_PRODUCTBUILD_DOMAINS_ROOT OFF)
     set(CPACK_PRODUCTBUILD_DOMAINS_USER ON)
-    if(
-        CODESIGN_INSTALLER_IDENTITY
-        AND NOT CODESIGN_INSTALLER_IDENTITY STREQUAL ""
-    )
+    if(CODESIGN_INSTALLER_IDENTITY AND NOT CODESIGN_INSTALLER_IDENTITY STREQUAL "")
         set(CPACK_PRODUCTBUILD_IDENTITY_NAME "${CODESIGN_INSTALLER_IDENTITY}")
     endif()
 endif()
@@ -178,7 +161,12 @@ endif()
 # ── DEB (Linux) ──────────────────────────────────────────────────────────────
 if(UNIX AND NOT APPLE)
     # A Debian package name can't contain an underscore.
-    string(REPLACE "_" "-" CPACK_DEBIAN_PACKAGE_NAME "${PROJECT_NAME}")
+    string(
+        REPLACE "_"
+        "-"
+        CPACK_DEBIAN_PACKAGE_NAME
+        "${PROJECT_NAME}"
+    )
     string(TOLOWER "${CPACK_DEBIAN_PACKAGE_NAME}" CPACK_DEBIAN_PACKAGE_NAME)
     set(CPACK_DEBIAN_PACKAGE_VERSION "${_pkg_deb_version}")
     set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${_pkg_deb_maintainer}")
@@ -211,12 +199,14 @@ if(UNIX AND NOT APPLE)
     # its installer.
     set(CPACK_PACKAGING_INSTALL_PREFIX "/opt/REAPER")
     install(
-        TARGETS ${PROJECT_NAME}
-        LIBRARY DESTINATION "Plugins" COMPONENT deb EXCLUDE_FROM_ALL
+        TARGETS
+            ${PROJECT_NAME}
+        LIBRARY
+            DESTINATION "Plugins"
+            COMPONENT deb
+            EXCLUDE_FROM_ALL
     )
-    set(CPACK_INSTALL_CMAKE_PROJECTS
-        "${CMAKE_BINARY_DIR};${PROJECT_NAME};deb;/"
-    )
+    set(CPACK_INSTALL_CMAKE_PROJECTS "${CMAKE_BINARY_DIR};${PROJECT_NAME};deb;/")
 endif()
 
 # CPack overwrites CPACK_PACKAGE_FILE_NAME with the source package name at the
@@ -228,12 +218,7 @@ set(_binary_pkg_file_name "${CPACK_PACKAGE_FILE_NAME}")
 include(${CMAKE_ROOT}/Modules/CPack.cmake)
 
 # ── Notarize (macOS) ──────────────────────────────────────────────────────────
-if(
-    APPLE
-    AND CODESIGN_INSTALLER_IDENTITY
-    AND NOT CODESIGN_INSTALLER_IDENTITY STREQUAL ""
-    AND NOT TARGET notarize
-)
+if(APPLE AND CODESIGN_INSTALLER_IDENTITY AND NOT CODESIGN_INSTALLER_IDENTITY STREQUAL "" AND NOT TARGET notarize)
     find_program(_xcrun_executable xcrun REQUIRED)
 
     set(_pkg_path "${CPACK_PACKAGE_DIRECTORY}/${_binary_pkg_file_name}.pkg")
@@ -271,13 +256,13 @@ if(
         notarize
         COMMENT "Notarizing ${_binary_pkg_file_name}.pkg"
         COMMAND
-            "${CMAKE_COMMAND}" -E echo
-            "Submitting ${_pkg_path} to Apple notary service..."
+            "${CMAKE_COMMAND}" -E echo "Submitting ${_pkg_path} to Apple notary service..."
         COMMAND
-            "${_xcrun_executable}" notarytool submit "${_pkg_path}"
-            ${_notarize_credentials} --wait
-        COMMAND "${CMAKE_COMMAND}" -E echo "Stapling ticket to ${_pkg_path}..."
-        COMMAND "${_xcrun_executable}" stapler staple "${_pkg_path}"
+            "${_xcrun_executable}" notarytool submit "${_pkg_path}" ${_notarize_credentials} --wait
+        COMMAND
+            "${CMAKE_COMMAND}" -E echo "Stapling ticket to ${_pkg_path}..."
+        COMMAND
+            "${_xcrun_executable}" stapler staple "${_pkg_path}"
         VERBATIM
     )
 endif()

@@ -10,21 +10,13 @@ option(
     "Fail configuration unless code signing is configured with a Developer ID identity suitable for notarization."
     OFF
 )
-set(CODESIGN_IDENTITY
-    "$ENV{CODESIGN_IDENTITY}"
-    CACHE STRING
-    "macOS codesign identity. Use '-' for ad-hoc signing."
-)
+set(CODESIGN_IDENTITY "$ENV{CODESIGN_IDENTITY}" CACHE STRING "macOS codesign identity. Use '-' for ad-hoc signing.")
 set(CODESIGN_INSTALLER_IDENTITY
     "$ENV{CODESIGN_INSTALLER_IDENTITY}"
     CACHE STRING
     "macOS Developer ID Installer identity for signing .pkg files (productbuild)."
 )
-set(CODESIGN_ENTITLEMENTS
-    ""
-    CACHE FILEPATH
-    "Optional entitlements plist passed to codesign."
-)
+set(CODESIGN_ENTITLEMENTS "" CACHE FILEPATH "Optional entitlements plist passed to codesign.")
 
 if(NOT CODESIGN_ALL_BINARIES)
     return()
@@ -35,7 +27,8 @@ find_program(_security_executable security REQUIRED)
 
 if(CODESIGN_IDENTITY STREQUAL "")
     execute_process(
-        COMMAND "${_security_executable}" find-identity -v -p codesigning
+        COMMAND
+            "${_security_executable}" find-identity -v -p codesigning
         OUTPUT_VARIABLE _keychain_identities
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
@@ -48,18 +41,14 @@ if(CODESIGN_IDENTITY STREQUAL "")
             FORCE
         )
     else()
-        set(CODESIGN_IDENTITY
-            "-"
-            CACHE STRING
-            "macOS codesign identity. Use '-' for ad-hoc signing."
-            FORCE
-        )
+        set(CODESIGN_IDENTITY "-" CACHE STRING "macOS codesign identity. Use '-' for ad-hoc signing." FORCE)
     endif()
 endif()
 
 if(CODESIGN_INSTALLER_IDENTITY STREQUAL "")
     execute_process(
-        COMMAND "${_security_executable}" find-identity -v -p basic
+        COMMAND
+            "${_security_executable}" find-identity -v -p basic
         OUTPUT_VARIABLE _keychain_identities
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET
@@ -100,33 +89,47 @@ function(codesign_target target)
 
     get_target_property(_target_type ${target} TYPE)
     if(
-        NOT _target_type STREQUAL "EXECUTABLE"
-        AND NOT _target_type STREQUAL "SHARED_LIBRARY"
-        AND NOT _target_type STREQUAL "MODULE_LIBRARY"
+        NOT _target_type
+            STREQUAL
+            "EXECUTABLE"
+        AND NOT _target_type
+            STREQUAL
+            "SHARED_LIBRARY"
+        AND NOT _target_type
+            STREQUAL
+            "MODULE_LIBRARY"
     )
         return()
     endif()
 
-    set(_codesign_args --force --sign "${CODESIGN_IDENTITY}")
+    set(_codesign_args
+        --force
+        --sign
+        "${CODESIGN_IDENTITY}"
+    )
     if(NOT CODESIGN_IDENTITY STREQUAL "-")
         list(APPEND _codesign_args --timestamp)
     endif()
-    if(
-        _target_type STREQUAL "EXECUTABLE"
-        AND NOT CODESIGN_IDENTITY STREQUAL "-"
-    )
-        list(APPEND _codesign_args --options runtime)
+    if(_target_type STREQUAL "EXECUTABLE" AND NOT CODESIGN_IDENTITY STREQUAL "-")
+        list(
+            APPEND _codesign_args
+            --options
+            runtime
+        )
     endif()
     if(_target_type STREQUAL "EXECUTABLE" AND CODESIGN_ENTITLEMENTS)
-        list(APPEND _codesign_args --entitlements "${CODESIGN_ENTITLEMENTS}")
+        list(
+            APPEND _codesign_args
+            --entitlements
+            "${CODESIGN_ENTITLEMENTS}"
+        )
     endif()
 
     add_custom_command(
         TARGET ${target}
         POST_BUILD
         COMMAND
-            "${CODESIGN_EXECUTABLE}" ${_codesign_args}
-            "$<TARGET_FILE:${target}>"
+            "${CODESIGN_EXECUTABLE}" ${_codesign_args} "$<TARGET_FILE:${target}>"
         VERBATIM
         COMMENT "Codesigning $<TARGET_FILE_NAME:${target}>"
     )

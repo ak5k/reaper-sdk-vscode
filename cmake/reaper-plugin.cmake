@@ -16,12 +16,16 @@ FetchContent_Declare(
     EXCLUDE_FROM_ALL
 )
 
-FetchContent_MakeAvailable(WDL reaper-sdk)
+FetchContent_MakeAvailable(
+    WDL
+    reaper-sdk
+)
 
 # WDL and reaper-sdk follow a branch, so the log has to tell what a build contains.
 foreach(dependency wdl reaper-sdk)
     execute_process(
-        COMMAND ${GIT_EXECUTABLE} log -1 --format=%H
+        COMMAND
+            ${GIT_EXECUTABLE} log -1 --format=%H
         WORKING_DIRECTORY ${${dependency}_SOURCE_DIR}
         OUTPUT_VARIABLE DEPENDENCY_COMMIT
         OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -36,21 +40,24 @@ find_package(WDL REQUIRED)
 if(NOT WIN32)
     # reaper_plugin.h includes ../WDL/swell/swell.h.
     file(
-        CREATE_LINK "${wdl_SOURCE_DIR}/WDL" "${reaper-sdk_SOURCE_DIR}/WDL"
+        CREATE_LINK
+            "${wdl_SOURCE_DIR}/WDL"
+            "${reaper-sdk_SOURCE_DIR}/WDL"
         SYMBOLIC
     )
 endif()
 
 add_library(reaper-sdk INTERFACE)
-target_include_directories(
-    reaper-sdk
-    SYSTEM
-    INTERFACE "${reaper-sdk_SOURCE_DIR}/sdk"
-)
+target_include_directories(reaper-sdk SYSTEM INTERFACE "${reaper-sdk_SOURCE_DIR}/sdk")
 target_link_libraries(reaper-sdk INTERFACE WDL::WDL)
 target_link_libraries(${PROJECT_NAME}_lib PUBLIC reaper-sdk)
 if(WIN32)
-    target_compile_definitions(${PROJECT_NAME}_lib PUBLIC NOMINMAX UNICODE)
+    target_compile_definitions(
+        ${PROJECT_NAME}_lib
+        PUBLIC
+            NOMINMAX
+            UNICODE
+    )
 endif()
 
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
@@ -82,21 +89,24 @@ string(TOLOWER "${ARCH_NAME}" ARCH_NAME)
 # An empty prefix, since REAPER loads only files whose names start with "reaper_".
 set_target_properties(
     ${PROJECT_NAME}
-    PROPERTIES PREFIX "" OUTPUT_NAME "reaper_${PROJECT_NAME}-${ARCH_NAME}"
+    PROPERTIES
+        PREFIX
+            ""
+        OUTPUT_NAME
+            "reaper_${PROJECT_NAME}-${ARCH_NAME}"
 )
 
 # Windows installs the .dll as RUNTIME, Linux the .so and macOS the .dylib as LIBRARY.
 set(REAPER_USER_PLUGINS "UserPlugins")
 install(
-    TARGETS ${PROJECT_NAME}
-    RUNTIME DESTINATION "${REAPER_USER_PLUGINS}"
-    LIBRARY DESTINATION "${REAPER_USER_PLUGINS}"
+    TARGETS
+        ${PROJECT_NAME}
+    RUNTIME
+        DESTINATION "${REAPER_USER_PLUGINS}"
+    LIBRARY
+        DESTINATION "${REAPER_USER_PLUGINS}"
 )
 
 if(WIN32)
-    install(
-        FILES $<TARGET_PDB_FILE:${PROJECT_NAME}>
-        DESTINATION "${REAPER_USER_PLUGINS}"
-        OPTIONAL
-    )
+    install(FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION "${REAPER_USER_PLUGINS}" OPTIONAL)
 endif()

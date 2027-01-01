@@ -6,12 +6,15 @@ cmake_policy(SET CMP0168 OLD)
 
 include(cmake/prepare.cmake)
 
-project(MyPlugin VERSION ${_version} LANGUAGES C CXX)
+project(
+    MyPlugin
+    VERSION ${_version}
+    LANGUAGES
+        C
+        CXX
+)
 if(NOT PROJECT_NAME MATCHES "^[A-Za-z][A-Za-z0-9_]*$")
-    message(
-        FATAL_ERROR
-        "The project name is also a C++ namespace: use only letters, digits and _."
-    )
+    message(FATAL_ERROR "The project name is also a C++ namespace: use only letters, digits and _.")
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -32,17 +35,12 @@ list(FILTER SOURCES EXCLUDE REGEX "(_test|_bench|/main)\\.cpp$|/testing/")
 target_sources(${PROJECT_NAME}_lib PRIVATE ${SOURCES})
 target_include_directories(
     ${PROJECT_NAME}_lib
-    PUBLIC "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated"
+    PUBLIC
+        "${CMAKE_SOURCE_DIR}/src"
+        "${CMAKE_BINARY_DIR}/generated"
 )
-target_include_directories(
-    ${PROJECT_NAME}_lib
-    SYSTEM
-    PUBLIC "${CMAKE_SOURCE_DIR}/third_party"
-)
-configure_file(
-    "${CMAKE_SOURCE_DIR}/src/config.h.in"
-    "${CMAKE_BINARY_DIR}/generated/config.h"
-)
+target_include_directories(${PROJECT_NAME}_lib SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/third_party")
+configure_file("${CMAKE_SOURCE_DIR}/src/config.h.in" "${CMAKE_BINARY_DIR}/generated/config.h")
 
 add_library(${PROJECT_NAME} SHARED)
 # add_executable(${PROJECT_NAME})
@@ -61,7 +59,8 @@ include(cmake/benchmarks.cmake)
 add_custom_command(
     TARGET ${PROJECT_NAME}
     POST_BUILD
-    COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
+    COMMAND
+        ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
     COMMENT "Installing ${PROJECT_NAME}..."
     VERBATIM
 )

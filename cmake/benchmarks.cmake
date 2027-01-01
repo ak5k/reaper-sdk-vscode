@@ -1,8 +1,4 @@
-option(
-    ENABLE_BENCHMARK_TESTS
-    "Build the benchmarks and run them with CTest"
-    OFF
-)
+option(ENABLE_BENCHMARK_TESTS "Build the benchmarks and run them with CTest" OFF)
 if(NOT ENABLE_BENCHMARK_TESTS)
     return()
 endif()
@@ -19,11 +15,7 @@ set(BENCHMARK_ENABLE_INSTALL OFF)
 set(BENCHMARK_ENABLE_WERROR OFF)
 FetchContent_MakeAvailable(googlebenchmark)
 
-file(
-    GLOB_RECURSE _benchmark_sources
-    CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/src/*_bench.cpp"
-)
+file(GLOB_RECURSE _benchmark_sources CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*_bench.cpp")
 add_executable(
     ${PROJECT_NAME}_benchmarks
     ${_benchmark_sources}
@@ -31,7 +23,9 @@ add_executable(
 )
 target_link_libraries(
     ${PROJECT_NAME}_benchmarks
-    PRIVATE ${PROJECT_NAME}_lib benchmark::benchmark
+    PRIVATE
+        ${PROJECT_NAME}_lib
+        benchmark::benchmark
 )
 set_project_compile_options(${PROJECT_NAME}_benchmarks)
 
@@ -43,7 +37,11 @@ enable_testing()
 add_test(
     NAME run_benchmarks
     COMMAND
-        ${PROJECT_NAME}_benchmarks
-        --benchmark_out=${_benchmark_output_dir}/benchmark-${_benchmark_timestamp}.json
+        ${PROJECT_NAME}_benchmarks --benchmark_out=${_benchmark_output_dir}/benchmark-${_benchmark_timestamp}.json
 )
-set_tests_properties(run_benchmarks PROPERTIES LABELS benchmark)
+set_tests_properties(
+    run_benchmarks
+    PROPERTIES
+        LABELS
+            benchmark
+)

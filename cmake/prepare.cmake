@@ -19,7 +19,8 @@ find_package(Git REQUIRED)
 # clone, the version is 0.0.0.
 
 execute_process(
-    COMMAND ${GIT_EXECUTABLE} describe --tags --abbrev=0 --match "v[0-9]*"
+    COMMAND
+        ${GIT_EXECUTABLE} describe --tags --abbrev=0 --match "v[0-9]*"
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     OUTPUT_VARIABLE _git_tag
     OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -39,7 +40,8 @@ endif()
 
 # Not GITHUB_SHA, which is another commit when a workflow checks out a tag.
 execute_process(
-    COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+    COMMAND
+        ${GIT_EXECUTABLE} rev-parse HEAD
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     OUTPUT_VARIABLE _git_head_commit
     OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -53,7 +55,8 @@ if(DEFINED ENV{GITHUB_REF_NAME} AND NOT "$ENV{GITHUB_REF_NAME}" STREQUAL "")
     set(PROJECT_VERSION_BRANCH "$ENV{GITHUB_REF_NAME}")
 else()
     execute_process(
-        COMMAND ${GIT_EXECUTABLE} rev-parse --abbrev-ref HEAD
+        COMMAND
+            ${GIT_EXECUTABLE} rev-parse --abbrev-ref HEAD
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         OUTPUT_VARIABLE _git_branch
         OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -66,12 +69,10 @@ endif()
 
 # ── Git hooks ────────────────────────────────────────────────────────────────
 
-if(
-    EXISTS "${CMAKE_SOURCE_DIR}/.git"
-    AND IS_DIRECTORY "${CMAKE_SOURCE_DIR}/.githooks"
-)
+if(EXISTS "${CMAKE_SOURCE_DIR}/.git" AND IS_DIRECTORY "${CMAKE_SOURCE_DIR}/.githooks")
     execute_process(
-        COMMAND ${GIT_EXECUTABLE} config core.hooksPath .githooks
+        COMMAND
+            ${GIT_EXECUTABLE} config core.hooksPath .githooks
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         OUTPUT_QUIET
         ERROR_QUIET

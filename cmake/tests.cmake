@@ -28,7 +28,9 @@ add_executable(
 )
 target_link_libraries(
     ${PROJECT_NAME}_tests
-    PRIVATE ${PROJECT_NAME}_lib GTest::gtest_main
+    PRIVATE
+        ${PROJECT_NAME}_lib
+        GTest::gtest_main
 )
 set_project_compile_options(${PROJECT_NAME}_tests)
 gtest_discover_tests(${PROJECT_NAME}_tests DISCOVERY_MODE PRE_TEST)
