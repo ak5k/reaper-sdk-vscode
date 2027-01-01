@@ -110,7 +110,7 @@ Change these, since REAPER, ReaScript and the installers tell plug-ins apart by 
 - **Tests**: unit tests use GoogleTest with CTest
 - **Benchmarks**: Google Benchmark target with JSON output for CI artifact upload and performance tracking over time; off by default, turn it on with `-DENABLE_BENCHMARK_TESTS=ON`
 - **Packaging**: CPack config for `.exe` (Windows), `.pkg` (macOS), and `.deb` (Linux) installers; the `.deb` expects REAPER in `/opt/REAPER`
-- **CI workflows**: GitHub Actions build matrix, tests, sanitizers, clang-tidy, and formatting checks (clang-format, gersemi)
+- **CI workflows**: GitHub Actions build matrix, tests, sanitizers, clang-tidy, and formatting checks (clang-format)
 - **Release workflow**: `release.yml` creates version tags with semantic-release and uploads draft release artifacts
 - **Formatting**: `.clang-format` config and CI checks
 - **Static analysis**: `.clang-tidy` config with CMake integration
