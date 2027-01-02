@@ -6,7 +6,7 @@ Extensions that are built with this run on nearly all systems that REAPER or Rea
 | --- | --- | --- | --- |
 | Windows x86, x64 | XP SP3, XP x64 SP2 | compiler 14.16 of Visual Studio 2017, and the Windows SDK 7.1A | newer compilers use functions that XP lacks |
 | Windows arm64ec | 11 | newest Visual Studio | |
-| macOS x86_64, i386 | 10.6, since REAPER 7.86 doesn't start on 10.5 | newest Xcode, with the macOS 10.5 SDK, the linker ld64, and LLVM's C++ library inside the plug-in | Xcode 27 can't link for i386 or macOS 10.5, but still compiles for them, and macOS has a modern C++ library only since 10.7 |
+| macOS x86_64, i386 | 10.6, since REAPER 7.86 doesn't start on 10.5 | newest Xcode, with the headers of the macOS 10.14 SDK, the libraries of the 10.6 SDK, the linker ld64, and LLVM's C++ library inside the plug-in | Xcode 27 can't link for i386 or macOS 10.6, but still compiles for them, and macOS has a modern C++ library only since 10.7 |
 | macOS arm64 | 11.0 | Xcode 26 | Xcode 27 supports only macOS 12 and newer |
 | Linux, 4 architectures | Ubuntu 18.04 (glibc 2.27) | GCC of Ubuntu 20.04, in a container, with the system libraries of 18.04 | the C++ library of a newer compiler needs a newer system |
 
@@ -24,7 +24,7 @@ cmake --build build/xp-x86 --config Release
 
 Keep a copy of this folder: nobody else can make this compiler, in case Microsoft takes the files offline.
 
-For the Intel Macs, [get-old-macos-tools.sh](../ci/get-old-macos-tools.sh) gets the SDK, and builds the linker and the C++ library, whose sources are open:
+For the Intel Macs, [get-old-macos-tools.sh](../ci/get-old-macos-tools.sh) gets the SDKs, and builds the linker and the C++ library, whose sources are open:
 
 ```sh
 common/ci/get-old-macos-tools.sh ~/old-macos-tools
@@ -56,7 +56,7 @@ An extension with the current JUCE can't follow: JUCE 9 needs Windows 10 1607 an
 - **Don't rely on infinity or NaN**: compare with a finite limit instead of calling `isfinite` or `isnan`. The preset `asan` also finds divisions by zero.
 - **Use a static in a function first on the main thread** when other threads use it, too. The XP build has `/Zc:threadSafeInit-`, since XP doesn't set up the thread-local data for safe statics in a DLL that is loaded later. This includes statics in libraries.
 - **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and some not even on Windows 7.
-- **A function that macOS 10.5 lacks is an error**, since the build uses its SDK. Look up a newer one with `dlsym` at run time, or add it to [old_macos.h](../src/old_macos.h) when a library needs it.
+- **A function, class or method that macOS 10.6 lacks is an error**: the linker finds functions, and the compiler the others. Use `@available` for classes and methods, and look up a newer function with `dlsym` at run time, or add it to [old_macos.cpp](../src/old_macos.cpp) when a library needs it.
 - **Don't use `thread_local` in a plug-in**: macOS has it since 10.7.
 - **The CI checks that a Linux plug-in needs nothing newer than Ubuntu 18.04**, and names the function otherwise. Avoid it, or add it to [old_linux.cpp](../src/old_linux.cpp) when it is a template of the C++ library.
 

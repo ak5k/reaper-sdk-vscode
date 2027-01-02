@@ -32,6 +32,12 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # Visual C++ runtime. Applies only to targets created after this line.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# CMake links these builds incrementally with MSVC. After a change of several files, such a link kept an old object of the
+# static library, also in the links after it. So the tests ran old code and passed.
+if(MSVC)
+    add_link_options($<$<CONFIG:Debug,RelWithDebInfo>:/INCREMENTAL:NO>)
+endif()
+
 # Set by windows-xp.cmake
 if(WINDOWS_XP)
     add_compile_definitions(

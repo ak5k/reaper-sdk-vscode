@@ -82,7 +82,8 @@ std::vector<std::string> GetFakeFunctionNames()
 
 int LoadFakePlugin()
 {
-    reaper_plugin_info_t info = {REAPER_PLUGIN_VERSION, nullptr, FakePluginRegister, GetFakeFunction};
+    reaper_plugin_info_t info =
+        {REAPER_PLUGIN_VERSION, nullptr, WITHOUT_CHECK(FakePluginRegister), WITHOUT_CHECK(GetFakeFunction)};
     return REAPER_PLUGIN_ENTRYPOINT(nullptr, &info);
 }
 
@@ -100,11 +101,11 @@ void* GetFakeFunction(const char* name)
     }
     if (strcmp(name, "ShowConsoleMsg") == 0)
     {
-        return (void*)FakeShowConsoleMsg;
+        return (void*)WITHOUT_CHECK(FakeShowConsoleMsg);
     }
     if (strcmp(name, "plugin_register") == 0)
     {
-        return (void*)FakePluginRegister;
+        return (void*)WITHOUT_CHECK(FakePluginRegister);
     }
     for (const FakeFunction& function : fakeHost.functions)
     {

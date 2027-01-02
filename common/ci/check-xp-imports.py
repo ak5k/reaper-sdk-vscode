@@ -93,8 +93,8 @@ def check(path):
     xp = read_list("x64" if plugin.is_64_bit else "x86")
     missing = []
     for dll, name in plugin.imports():
-        # Ordinals are the same in all versions of Winsock, which is the only DLL that we use them with.
-        if name not in xp.get(dll, ()) and not (dll == "ws2_32.dll" and name.startswith("#")):
+        # Ordinals are the same in all versions of these DLLs.
+        if name not in xp.get(dll, ()) and not (dll in ("ws2_32.dll", "oleaut32.dll") and name.startswith("#")):
             missing.append(f"{dll}: {name}")
     print(f"{path}: for Windows {plugin.windows}, {len(missing)} functions that XP lacks", *missing, sep="\n  ")
     return plugin.windows == ("5.02" if plugin.is_64_bit else "5.01") and not missing

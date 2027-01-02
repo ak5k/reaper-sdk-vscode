@@ -1,14 +1,18 @@
 #!/bin/bash
-# Gets what a build for Intel Macs from macOS 10.5 on needs, besides a current Xcode and CMake: the macOS 10.5 SDK, the
-# linker ld64, since Xcode 27 can't link for i386 or macOS 10.5, and LLVM's C++ library to link into the plug-in, since
+# Gets what a build for Intel Macs from macOS 10.6 on needs, besides a current Xcode and CMake: the headers of the macOS
+# 10.14 SDK, which is the last for i386, the libraries of the macOS 10.6 SDK, the linker ld64, since Xcode 27 can't link
+# for i386 or macOS 10.6, and LLVM's C++ library to link into the plug-in, since
 # macOS has it only since 10.7. Runs on a Mac, and does nothing when the folder has all of them already.
 #
 #   common/ci/get-old-macos-tools.sh <folder>
 #   export OLD_MACOS_TOOLS=<folder>   # for cmake/macos-intel.cmake
 set -euo pipefail
 
-sdk_url=https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.5.sdk.tar.xz
-sdk_sha256=3970800422a5e22122b92e7ce2f30513714272e4cd9096e551b8bd27466e3c2b
+sdk_url=https://github.com/phracker/MacOSX-SDKs/releases/download/11.3
+sdk_sha256s=(
+    "123dcd2e02051bed8e189581f6eea1b04eddd55a80f98960214421404aa64b72  MacOSX10.14.sdk.tar.xz"
+    "ad93f3e25c1ee71e457ced1a9c106c2e6741afb96252f259a5b7c625d1156fe8  MacOSX10.6.sdk.tar.xz"
+)
 linker_url=https://github.com/tpoechtrager/cctools-port # Apple's own source, made to build outside Apple
 linker_commit=0c93f85c942c8fa8ca52c41fbdd96a04634036af
 linker="ld-lto-$linker_commit"
@@ -19,25 +23,23 @@ library_commit=3623fe661ae35c6c80ac221f14d85be76aa870f1 # 21.1.0
     echo "usage: get-old-macos-tools.sh <folder>" >&2
     exit 1
 }
-header="$(cd "$(dirname "$0")/../src" && pwd)/old_macos.h"
-library="c++-$library_commit-$(shasum "$header" | cut -c 1-8)"
+missing_functions="$(cd "$(dirname "$0")/../src" && pwd)/old_macos.cpp"
+library="c++-$library_commit-$(cat "$0" "$missing_functions" | shasum | cut -c 1-8)"
 mkdir -p "$1"
 cd "$1"
 temporary="$(mktemp -d)"
 trap 'rm -rf "$temporary"' EXIT
 
 # Each part gets its final name only when it is complete.
-if [ ! -d MacOSX10.5.sdk ]; then
-    curl -fsSL -o "$temporary/sdk.tar.xz" "$sdk_url"
-    echo "$sdk_sha256  $temporary/sdk.tar.xz" | shasum -a 256 -c -
-    tar -xf "$temporary/sdk.tar.xz" -C "$temporary"
-    # Today's Clang rejects a macro in this header, which swaps the bytes of a number.
-    keychain="$temporary/MacOSX10.5.sdk/System/Library/Frameworks/Security.framework/Headers/SecKeychain.h"
-    chmod u+w "$(dirname "$keychain")" "$keychain"
-    LC_ALL=C sed -i '' 's/((x >> 24) .* << 24)/__builtin_bswap32(x)/' "$keychain" # which isn't UTF-8
-    LC_ALL=C grep -q '__builtin_bswap32(x)' "$keychain"
-    mv "$temporary/MacOSX10.5.sdk" .
-fi
+for sha256 in "${sdk_sha256s[@]}"; do
+    archive="${sha256##* }"
+    sdk="${archive%.tar.xz}"
+    if [ ! -d "$sdk" ]; then
+        curl -fsSL -o "$temporary/$archive" "$sdk_url/$archive"
+        (cd "$temporary" && shasum -a 256 -c - <<<"$sha256" && tar -xf "$archive")
+        mv "$temporary/$sdk" .
+    fi
+done
 
 if [ ! -x "$linker" ]; then
     git init -q "$temporary/source"
@@ -65,9 +67,9 @@ if [ ! -d "$library" ]; then
     for architecture in i386 x86_64; do
         options=(
             -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=$temporary/c++/$architecture"
-            "-DCMAKE_OSX_ARCHITECTURES=$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.5
-            "-DCMAKE_OSX_SYSROOT=$PWD/MacOSX10.5.sdk" "-DCMAKE_CXX_FLAGS=-include $header"
-            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY # Xcode can't link for 10.5.
+            "-DCMAKE_OSX_ARCHITECTURES=$architecture" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.6
+            "-DCMAKE_OSX_SYSROOT=$PWD/MacOSX10.14.sdk"
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY # Xcode can't link for 10.6.
             "-DLLVM_ENABLE_RUNTIMES=libcxx;libcxxabi" -DLIBCXXABI_USE_LLVM_UNWINDER=OFF
             # Only static, and hidden, so that it can't mix with the one of another plug-in or the system.
             -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXXABI_ENABLE_SHARED=OFF
@@ -77,8 +79,11 @@ if [ ! -d "$library" ]; then
         )
         {
             cmake -S "$temporary/llvm/runtimes" -B "$temporary/$architecture" "${options[@]}" &&
-            cmake --build "$temporary/$architecture" -j "$(sysctl -n hw.ncpu)" &&
-            cmake --install "$temporary/$architecture"
+                cmake --build "$temporary/$architecture" -j "$(sysctl -n hw.ncpu)" &&
+                cmake --install "$temporary/$architecture" &&
+                clang++ -c -O2 -arch "$architecture" -mmacosx-version-min=10.6 -isysroot "$PWD/MacOSX10.14.sdk" \
+                    -o "$temporary/old_macos.o" "$missing_functions" &&
+                ar -rcs "$temporary/c++/$architecture/lib/libold_macos.a" "$temporary/old_macos.o"
         } >"$temporary/log.txt" 2>&1 || {
             grep -A 5 -E 'CMake Error|error:' "$temporary/log.txt" | head -40 >&2
             exit 1
@@ -87,4 +92,4 @@ if [ ! -d "$library" ]; then
     mv "$temporary/c++" "$library"
 fi
 ln -sfn "$library" c++
-echo "$PWD has the macOS 10.5 SDK, LLVM's C++ library and $(./ld -v 2>&1 | head -1 | sed 's/.*PROJECT://')"
+echo "$PWD has the macOS SDKs, LLVM's C++ library and $(./ld -v 2>&1 | head -1 | sed 's/.*PROJECT://')"

@@ -61,6 +61,8 @@ else()
         $<$<AND:$<PLATFORM_ID:Linux>,$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},x86_64>>:-march=x86-64>
     )
     if(APPLE)
+        # The headers can be newer than the oldest macOS that the plug-in runs on.
+        list(APPEND _compile_flags -Werror=unguarded-availability)
         set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,-dead_strip>)
     else()
         set(_link_flags $<$<NOT:$<CONFIG:Debug>>:-Wl,--gc-sections>)
@@ -75,32 +77,7 @@ set_project_compile_options(${PROJECT_NAME}_lib)
 set_project_compile_options(${PROJECT_NAME})
 target_link_options(${PROJECT_NAME} PRIVATE ${_link_flags})
 
-# The folder that ci/get-old-linux-libs.sh has filled: link with the system libraries of an older Ubuntu.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND DEFINED ENV{OLD_LINUX_LIBS})
-    target_sources(${PROJECT_NAME}_lib PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../src/old_linux.cpp")
-    # These come before the libraries that the compiler adds, and the first one that has a function wins. Without
-    # --no-as-needed, the linker drops a library before link-time optimization adds a call to it, such as to pow().
-    string(APPEND CMAKE_CXX_STANDARD_LIBRARIES " -Wl,--push-state,--no-as-needed")
-    foreach(
-        _library
-        IN
-        ITEMS
-            libpthread.so.0
-            libdl.so.2
-            librt.so.1
-            libm.so.6
-            libc.so.6
-    )
-        if(NOT EXISTS "$ENV{OLD_LINUX_LIBS}/${_library}")
-            message(
-                FATAL_ERROR
-                "There is no ${_library} in \"$ENV{OLD_LINUX_LIBS}\". Run common/ci/get-old-linux-libs.sh, and set OLD_LINUX_LIBS to its folder."
-            )
-        endif()
-        string(APPEND CMAKE_CXX_STANDARD_LIBRARIES " \"$ENV{OLD_LINUX_LIBS}/${_library}\"")
-    endforeach()
-    string(APPEND CMAKE_CXX_STANDARD_LIBRARIES " -Wl,--pop-state")
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/old-linux.cmake")
 
 set_target_properties(
     ${PROJECT_NAME}

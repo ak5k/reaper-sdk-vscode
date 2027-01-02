@@ -4,6 +4,8 @@
 //
 #include <reaper_plugin.h>
 
+#include "../realtime_check.h"
+
 #include <set>
 #include <string>
 #include <vector>
@@ -19,7 +21,9 @@ struct FakeFunction
 };
 
 // An entry for FakeGetTrack() in a list of them. Include reaper_plugin_functions.h: the cast checks the signature.
-#define FAKE(name) {#name, (void*)static_cast<decltype(name)>(Fake##name)}
+// RTSan checks the extension and not the fake. So write an entry without this for a fake that calls the
+// extension back, which would go unchecked, too.
+#define FAKE(name) {#name, (void*)static_cast<decltype(name)>(WITHOUT_CHECK(Fake##name))}
 
 struct FakeRegistration
 {

@@ -3,7 +3,7 @@
 # ones, also when a newer Ubuntu builds it. Needs dpkg-deb.
 #
 #   common/ci/get-old-linux-libs.sh <x86_64|i686|armv7l|aarch64> <folder>
-#   export OLD_LINUX_LIBS=<folder>   # for cmake/compiler.cmake
+#   export OLD_LINUX_LIBS=<folder>   # for cmake/old-linux.cmake
 set -euo pipefail
 
 version=2.27-3ubuntu1.6

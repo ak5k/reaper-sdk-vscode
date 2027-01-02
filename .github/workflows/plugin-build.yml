@@ -94,19 +94,19 @@ jobs:
             os: windows-latest
             arch: arm64ec
             cmake_args: -A ARM64EC
-          # For macOS 10.5 and newer, with the SDK, the linker and the C++ library of common/ci/get-old-macos-tools.sh.
+          # For macOS 10.6 and newer, with the SDKs, the linker and the C++ library of common/ci/get-old-macos-tools.sh.
           - name: macos-x86_64
             os: macos-latest
             arch: x86_64
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64
             toolchain: macos-intel
-            macos: '10.5'
+            macos: '10.6'
           - name: macos-i386
             os: macos-latest
             arch: i386
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=i386
             toolchain: macos-intel
-            macos: '10.5'
+            macos: '10.6'
           # Xcode 27 supports only macOS 12 and newer.
           - name: macos-arm64
             os: macos-26
@@ -189,7 +189,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/old-macos-tools
-          key: old-macos-tools-${{ runner.arch }}-${{ hashFiles('common/ci/get-old-macos-tools.sh', 'common/src/old_macos.h') }}
+          key: old-macos-tools-${{ runner.arch }}-${{ hashFiles('common/ci/get-old-macos-tools.sh', 'common/src/old_macos.cpp') }}
 
       - name: Get the tools for old macOS versions
         if: matrix.toolchain == 'macos-intel'
