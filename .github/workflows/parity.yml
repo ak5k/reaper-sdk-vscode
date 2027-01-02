@@ -1,0 +1,30 @@
+# Checks that the copies of https://github.com/ak5k/reaper-common are up to date. Projects made from the template don't
+# need this, and it doesn't run there.
+name: Parity with reaper-common
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    if: github.repository == 'ak5k/reaper-sdk-vscode'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Compare
+        run: |
+          .github/sync-common.sh
+          git add -A
+          if ! git diff --cached --stat --exit-code; then
+            echo "::error::Run .github/sync-common.sh, and commit the result."
+            exit 1
+          fi

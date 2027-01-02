@@ -1,4 +1,5 @@
-name: Build Matrix Reusable
+# Builds the plug-in for all systems, and uploads each as an artifact.
+name: Build the plug-in
 
 on:
   workflow_call:
@@ -7,6 +8,16 @@ on:
         description: Optional git ref to checkout
         required: false
         default: ''
+        type: string
+      repository:
+        description: The repository to check out instead of the caller's, which the CI of reaper-common uses
+        required: false
+        default: ''
+        type: string
+      common_ref:
+        description: The branch or commit of reaper-common to put into common/
+        required: false
+        default: main
         type: string
       sign:
         description: Sign the Windows files and notarize the macOS package, when the secrets for it exist
@@ -89,7 +100,7 @@ jobs:
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
             test: true
     env:
-      # cmake/linux-cross.cmake reads both.
+      # common/cmake/linux-cross.cmake reads both.
       ARCH: ${{ matrix.arch }}
       TOOLCHAIN_PREFIX: ${{ matrix.toolchain_prefix }}
       # Steps can't test secrets directly.
@@ -122,15 +133,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          repository: ${{ inputs.repository || github.repository }}
           ref: ${{ inputs.checkout_ref }}
           # CMake reads the version from the tags.
           fetch-depth: 0
+
+      - name: Get the latest common/
+        env:
+          COMMON_REF: ${{ inputs.common_ref }}
+        run: |
+          set -euo pipefail
+          # The template has its own copy, which has to work without this step.
+          if [ -f .gitmodules ] || [ "$COMMON_REF" != main ]; then
+            rm -rf common
+            git clone -q https://github.com/ak5k/reaper-common common
+            git -C common fetch -q origin "$COMMON_REF"
+            git -C common checkout -q --detach FETCH_HEAD
+            git -C common log -1 --format='reaper-common commit: %H'
+          fi
 
       - name: Cache CMake deps
         uses: actions/cache@v6
         with:
           path: build/_deps
-          key: ${{ matrix.container || runner.os }}-${{ matrix.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake') }}
+          key: ${{ inputs.repository }}${{ matrix.container || runner.os }}-${{ matrix.arch }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', 'common/cmake/*.cmake') }}
 
       - name: Configure
         run: >-
@@ -138,8 +164,9 @@ jobs:
           -DBUILD_TESTING=${{ matrix.test && 'ON' || 'OFF' }}
           -DWARNINGS_AS_ERRORS=${{ matrix.test && 'ON' || 'OFF' }}
           -DCLANG_TIDY_ENABLE=OFF
+          -DREAPER_COMMON_UPDATE=OFF
           ${{ matrix.cmake_args }}
-          ${{ matrix.cross_compiler && '-DCMAKE_TOOLCHAIN_FILE=cmake/linux-cross.cmake' || '' }}
+          ${{ matrix.cross_compiler && '-DCMAKE_TOOLCHAIN_FILE=common/cmake/linux-cross.cmake' || '' }}
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -171,7 +198,7 @@ jobs:
 
       - name: Sign the plugin
         if: runner.os == 'Windows' && inputs.sign && env.AZURE_TENANT_ID != ''
-        uses: azure/artifact-signing-action@v2
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -186,19 +213,21 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
 
+      # Only a project that includes CPack has the packages.
       - name: Install NSIS
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && hashFiles('build/CPackConfig.cmake') != ''
         run: |
           set -euo pipefail
           winget install --id NSIS.NSIS --exact --source winget --silent --disable-interactivity \
             --accept-package-agreements --accept-source-agreements
 
       - name: Build package
+        if: hashFiles('build/CPackConfig.cmake') != ''
         run: cpack -C Release --config build/CPackConfig.cmake
 
       - name: Sign the installer
-        if: runner.os == 'Windows' && inputs.sign && env.AZURE_TENANT_ID != ''
-        uses: azure/artifact-signing-action@v2
+        if: runner.os == 'Windows' && hashFiles('build/CPackConfig.cmake') != '' && inputs.sign && env.AZURE_TENANT_ID != ''
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -214,7 +243,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Notarize the macOS package
-        if: runner.os == 'macOS' && inputs.sign && env.MACOS_NOTARIZATION_USERNAME != ''
+        if: runner.os == 'macOS' && hashFiles('build/CPackConfig.cmake') != '' && inputs.sign && env.MACOS_NOTARIZATION_USERNAME != ''
         env:
           TEAM_ID: ${{ secrets.MACOS_NOTARIZATION_TEAM_ID }}
           PASSWORD: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
@@ -231,7 +260,7 @@ jobs:
           cmake --build build --target notarize
 
       - name: Check that the package installs the plugin where REAPER finds it
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && hashFiles('build/CPackConfig.cmake') != ''
         run: |
           set -euo pipefail
           if [ "$RUNNER_OS" = macOS ]; then

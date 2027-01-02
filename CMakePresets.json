@@ -1,118 +1,14 @@
 {
     "version": 6,
     "cmakeMinimumRequired": {
-        "major": 3,
-        "minor": 31,
+        "major": 4,
+        "minor": 2,
         "patch": 0
     },
+    "include": [
+        "common/CMakePresets.json"
+    ],
     "configurePresets": [
-        {
-            "name": "base",
-            "hidden": true,
-            "binaryDir": "${sourceDir}/build/${presetName}",
-            "cacheVariables": {
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
-            }
-        },
-        {
-            "name": "windows",
-            "displayName": "Windows x64 (Visual Studio)",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Windows"
-            },
-            "architecture": "x64"
-        },
-        {
-            "name": "macos",
-            "displayName": "macOS Debug",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Darwin"
-            },
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "macos-release",
-            "displayName": "macOS Release",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Darwin"
-            },
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "linux",
-            "displayName": "Linux Debug",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "linux-release",
-            "displayName": "Linux Release",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Release"
-            }
-        },
-        {
-            "name": "ci",
-            "inherits": "base",
-            "condition": {
-                "type": "equals",
-                "lhs": "${hostSystemName}",
-                "rhs": "Linux"
-            },
-            "generator": "Ninja",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-                "WARNINGS_AS_ERRORS": "ON",
-                "CLANG_TIDY_ENABLE": "OFF",
-                "CMAKE_INSTALL_PREFIX": "${sourceDir}/build/${presetName}/install"
-            }
-        },
-        {
-            "name": "ci-debug",
-            "inherits": "ci",
-            "cacheVariables": {
-                "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "tidy",
-            "inherits": "ci-debug",
-            "cacheVariables": {
-                "CLANG_TIDY_ENABLE": "ON",
-                "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++"
-            }
-        },
         {
             "name": "benchmark",
             "inherits": "ci",
@@ -123,159 +19,15 @@
                 "ENABLE_BENCHMARK_TESTS": "ON",
                 "CMAKE_LINKER_TYPE": "LLD"
             }
-        },
-        {
-            "name": "sanitizer",
-            "hidden": true,
-            "inherits": "ci-debug",
-            "cacheVariables": {
-                "CMAKE_C_COMPILER": "clang",
-                "CMAKE_CXX_COMPILER": "clang++",
-                "CMAKE_C_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer",
-                "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fno-omit-frame-pointer"
-            }
-        },
-        {
-            "name": "asan",
-            "inherits": "sanitizer",
-            "cacheVariables": {
-                "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all",
-                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=all"
-            }
-        },
-        {
-            "name": "tsan",
-            "inherits": "sanitizer",
-            "cacheVariables": {
-                "CMAKE_C_FLAGS": "-fsanitize=thread",
-                "CMAKE_CXX_FLAGS": "-fsanitize=thread"
-            }
-        },
-        {
-            "name": "rtsan",
-            "inherits": "sanitizer",
-            "cacheVariables": {
-                "CMAKE_C_FLAGS": "-fsanitize=realtime",
-                "CMAKE_CXX_FLAGS": "-fsanitize=realtime"
-            }
         }
     ],
     "buildPresets": [
         {
-            "name": "windows",
-            "displayName": "Windows x64 Debug",
-            "configurePreset": "windows",
-            "configuration": "Debug"
-        },
-        {
-            "name": "windows-release",
-            "displayName": "Windows x64 Release",
-            "configurePreset": "windows",
-            "configuration": "Release"
-        },
-        {
-            "name": "macos",
-            "configurePreset": "macos"
-        },
-        {
-            "name": "macos-release",
-            "configurePreset": "macos-release"
-        },
-        {
-            "name": "linux",
-            "configurePreset": "linux"
-        },
-        {
-            "name": "linux-release",
-            "configurePreset": "linux-release"
-        },
-        {
-            "name": "ci",
-            "configurePreset": "ci"
-        },
-        {
-            "name": "ci-debug",
-            "configurePreset": "ci-debug"
-        },
-        {
-            "name": "tidy",
-            "configurePreset": "tidy"
-        },
-        {
             "name": "benchmark",
             "configurePreset": "benchmark"
-        },
-        {
-            "name": "asan",
-            "configurePreset": "asan"
-        },
-        {
-            "name": "tsan",
-            "configurePreset": "tsan"
-        },
-        {
-            "name": "rtsan",
-            "configurePreset": "rtsan"
         }
     ],
     "testPresets": [
-        {
-            "name": "base",
-            "hidden": true,
-            "output": {
-                "outputOnFailure": true
-            },
-            "execution": {
-                "noTestsAction": "error"
-            }
-        },
-        {
-            "name": "windows",
-            "inherits": "base",
-            "configurePreset": "windows",
-            "configuration": "Debug"
-        },
-        {
-            "name": "windows-release",
-            "inherits": "base",
-            "configurePreset": "windows",
-            "configuration": "Release"
-        },
-        {
-            "name": "macos",
-            "inherits": "base",
-            "configurePreset": "macos"
-        },
-        {
-            "name": "macos-release",
-            "inherits": "base",
-            "configurePreset": "macos-release"
-        },
-        {
-            "name": "linux",
-            "inherits": "base",
-            "configurePreset": "linux"
-        },
-        {
-            "name": "linux-release",
-            "inherits": "base",
-            "configurePreset": "linux-release"
-        },
-        {
-            "name": "ci",
-            "inherits": "base",
-            "configurePreset": "ci"
-        },
-        {
-            "name": "ci-debug",
-            "inherits": "base",
-            "configurePreset": "ci-debug"
-        },
-        {
-            "name": "tidy",
-            "inherits": "base",
-            "configurePreset": "tidy"
-        },
         {
             "name": "benchmark",
             "inherits": "base",
@@ -285,21 +37,6 @@
                     "label": "benchmark"
                 }
             }
-        },
-        {
-            "name": "asan",
-            "inherits": "base",
-            "configurePreset": "asan"
-        },
-        {
-            "name": "tsan",
-            "inherits": "base",
-            "configurePreset": "tsan"
-        },
-        {
-            "name": "rtsan",
-            "inherits": "base",
-            "configurePreset": "rtsan"
         }
     ]
 }

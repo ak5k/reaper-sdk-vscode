@@ -5,17 +5,7 @@ if(NOT APPLE)
 endif()
 
 option(CODESIGN_ALL_BINARIES "Codesign project binaries on macOS." ON)
-option(
-    CODESIGN_REQUIRE_NOTARIZATION
-    "Fail configuration unless code signing is configured with a Developer ID identity suitable for notarization."
-    OFF
-)
 set(CODESIGN_IDENTITY "$ENV{CODESIGN_IDENTITY}" CACHE STRING "macOS codesign identity. Use '-' for ad-hoc signing.")
-set(CODESIGN_INSTALLER_IDENTITY
-    "$ENV{CODESIGN_INSTALLER_IDENTITY}"
-    CACHE STRING
-    "macOS Developer ID Installer identity for signing .pkg files (productbuild)."
-)
 set(CODESIGN_ENTITLEMENTS "" CACHE FILEPATH "Optional entitlements plist passed to codesign.")
 
 if(NOT CODESIGN_ALL_BINARIES)
@@ -45,32 +35,7 @@ if(CODESIGN_IDENTITY STREQUAL "")
     endif()
 endif()
 
-if(CODESIGN_INSTALLER_IDENTITY STREQUAL "")
-    execute_process(
-        COMMAND
-            "${_security_executable}" find-identity -v -p basic
-        OUTPUT_VARIABLE _keychain_identities
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-    if(_keychain_identities MATCHES "\"(Developer ID Installer: [^\"]+)\"")
-        set(CODESIGN_INSTALLER_IDENTITY
-            "${CMAKE_MATCH_1}"
-            CACHE STRING
-            "macOS Developer ID Installer identity for signing .pkg files (productbuild)."
-            FORCE
-        )
-    endif()
-endif()
-
 if(CODESIGN_IDENTITY STREQUAL "-")
-    if(CODESIGN_REQUIRE_NOTARIZATION)
-        message(
-            FATAL_ERROR
-            "Apple notarization requires a Developer ID Application signing identity. Set CODESIGN_IDENTITY accordingly."
-        )
-    endif()
-
     message(
         STATUS
         "Using ad-hoc code signing. This is not notarization-ready; set CODESIGN_IDENTITY to a Developer ID Application certificate for notarization."

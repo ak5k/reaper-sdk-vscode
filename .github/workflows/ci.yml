@@ -11,41 +11,10 @@ permissions:
 
 jobs:
   build:
-    uses: ./.github/workflows/build-matrix.yml
+    uses: ./.github/workflows/plugin-build.yml
 
-  test-linux:
-    name: test-${{ matrix.preset }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        preset: [ci, asan, tsan]
-        os: [ubuntu-latest]
-        include:
-          # The realtime sanitizer needs Clang 20 or later.
-          - preset: rtsan
-            os: ubuntu-26.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Cache CMake deps
-        uses: actions/cache@v6
-        with:
-          path: build/${{ matrix.preset }}/_deps
-          key: test-${{ matrix.preset }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake') }}
-
-      - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build clang
-
-      - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
-
-      - name: Build
-        run: cmake --build --preset ${{ matrix.preset }}
-
-      - name: Test
-        run: ctest --preset ${{ matrix.preset }} -j
+  checks:
+    uses: ./.github/workflows/plugin-checks.yml
 
   clang-format-report:
     name: clang-format report
@@ -68,25 +37,6 @@ jobs:
 
           clang-format --version
           clang-format --dry-run --Werror "${files[@]}"
-
-  clang-tidy:
-    name: clang-tidy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build clang clang-tidy
-
-      - name: Configure
-        run: |
-          # CMake skips a missing clang-tidy without an error.
-          command -v clang-tidy
-          cmake --preset tidy
-
-      - name: Build
-        run: cmake --build --preset tidy
 
   benchmark:
     name: Benchmarks

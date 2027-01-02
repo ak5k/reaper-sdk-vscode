@@ -12,6 +12,7 @@ FetchContent_Declare(
 )
 set(INSTALL_GTEST OFF)
 FetchContent_MakeAvailable(googletest)
+print_dependency_commit(googletest)
 include(GoogleTest)
 
 file(

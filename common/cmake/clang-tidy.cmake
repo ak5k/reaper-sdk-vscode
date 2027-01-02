@@ -29,6 +29,10 @@ function(enable_clang_tidy_for_targets)
     endif()
 
     set(_clang_tidy_command "${CLANG_TIDY_PATH}")
+    # It looks for a config only in the folders above a source file.
+    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/.clang-tidy")
+        list(APPEND _clang_tidy_command "--config-file=${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../.clang-tidy")
+    endif()
     if(WARNINGS_AS_ERRORS)
         list(APPEND _clang_tidy_command "--warnings-as-errors=*")
     endif()

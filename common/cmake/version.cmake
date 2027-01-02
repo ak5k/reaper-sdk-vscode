@@ -1,17 +1,14 @@
+# Reads the version and the commit of the project from git, and turns on its git hooks.
 include_guard(GLOBAL)
-include(FetchContent)
 
 # ── Project metadata ─────────────────────────────────────────────────────────
 
-set(PROJECT_VENDOR "MyUsername")
 set(_version "0.0.0")
 
 set(PROJECT_VERSION_BUILD 0)
 set(PROJECT_VERSION_COMMIT "unknown")
 set(PROJECT_VERSION_BRANCH "unknown")
 set(PROJECT_VERSION_TWEAK "0")
-
-find_package(Git REQUIRED)
 
 # ── Version from git tags ────────────────────────────────────────────────────
 # Reads the latest tag that this commit contains: v1.2.3, or v1.2.3-branch.4 for a
@@ -69,10 +66,10 @@ endif()
 
 # ── Git hooks ────────────────────────────────────────────────────────────────
 
-if(EXISTS "${CMAKE_SOURCE_DIR}/.git" AND IS_DIRECTORY "${CMAKE_SOURCE_DIR}/.githooks")
+if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
     execute_process(
         COMMAND
-            ${GIT_EXECUTABLE} config core.hooksPath .githooks
+            ${GIT_EXECUTABLE} config core.hooksPath common/.githooks
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         OUTPUT_QUIET
         ERROR_QUIET

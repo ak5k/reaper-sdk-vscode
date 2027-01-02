@@ -1,4 +1,17 @@
+# Fetches WDL and the REAPER SDK, and finds the REAPER API functions that the sources use.
 include_guard(GLOBAL)
+
+# WDL, reaper-sdk and GoogleTest follow a branch, so the log has to tell what a build contains.
+function(print_dependency_commit name)
+    execute_process(
+        COMMAND
+            ${GIT_EXECUTABLE} log -1 --format=%H
+        WORKING_DIRECTORY "${${name}_SOURCE_DIR}"
+        OUTPUT_VARIABLE _commit
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    message(STATUS "${name} commit: ${_commit}")
+endfunction()
 
 FetchContent_Declare(
     WDL
@@ -21,19 +34,11 @@ FetchContent_MakeAvailable(
     reaper-sdk
 )
 
-# WDL and reaper-sdk follow a branch, so the log has to tell what a build contains.
-foreach(dependency wdl reaper-sdk)
-    execute_process(
-        COMMAND
-            ${GIT_EXECUTABLE} log -1 --format=%H
-        WORKING_DIRECTORY ${${dependency}_SOURCE_DIR}
-        OUTPUT_VARIABLE DEPENDENCY_COMMIT
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-    )
-    message(STATUS "${dependency} commit: ${DEPENDENCY_COMMIT}")
-endforeach()
+print_dependency_commit(wdl)
+print_dependency_commit(reaper-sdk)
 
 # FindWDL.cmake resolves from this variable.
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
 set(WDL_ROOT_DIR "${wdl_SOURCE_DIR}")
 find_package(WDL REQUIRED)
 
@@ -70,64 +75,13 @@ add_custom_command(
         "${_reaper_api_wants}"
     COMMAND
         ${CMAKE_COMMAND} "-DSDK_HEADER=${_reaper_sdk_header}" "-DSOURCES=${_reaper_api_users}"
-        "-DOUTPUT=${_reaper_api_wants}" -P "${CMAKE_SOURCE_DIR}/cmake/reaper-api-wants.cmake"
+        "-DOUTPUT=${_reaper_api_wants}" -P "${CMAKE_CURRENT_LIST_DIR}/reaper-api-wants.cmake"
     DEPENDS
         ${_reaper_api_users}
         "${_reaper_sdk_header}"
-        "${CMAKE_SOURCE_DIR}/cmake/reaper-api-wants.cmake"
+        "${CMAKE_CURRENT_LIST_DIR}/reaper-api-wants.cmake"
     COMMENT "Finding the REAPER API functions in use..."
     VERBATIM
 )
 # In the library, so that the header exists before the plug-in and the tests compile main.cpp.
 target_sources(${PROJECT_NAME}_lib PRIVATE "${_reaper_api_wants}")
-
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-    if(WIN32)
-        set(USER_CONFIG_DIR "$ENV{APPDATA}")
-    elseif(APPLE)
-        set(USER_CONFIG_DIR "~/Library/Application Support")
-    else()
-        set(USER_CONFIG_DIR "~/.config")
-    endif()
-
-    set(CMAKE_INSTALL_PREFIX
-        "${USER_CONFIG_DIR}/REAPER"
-        CACHE PATH
-        "REAPER resource path where to install the plug-in"
-        FORCE
-    )
-endif()
-
-if(CMAKE_OSX_ARCHITECTURES)
-    list(JOIN CMAKE_OSX_ARCHITECTURES "-" ARCH_NAME)
-elseif(MSVC_CXX_ARCHITECTURE_ID)
-    set(ARCH_NAME ${MSVC_CXX_ARCHITECTURE_ID})
-else()
-    set(ARCH_NAME ${CMAKE_SYSTEM_PROCESSOR})
-endif()
-
-string(TOLOWER "${ARCH_NAME}" ARCH_NAME)
-# An empty prefix, since REAPER loads only files whose names start with "reaper_".
-set_target_properties(
-    ${PROJECT_NAME}
-    PROPERTIES
-        PREFIX
-            ""
-        OUTPUT_NAME
-            "reaper_${PROJECT_NAME}-${ARCH_NAME}"
-)
-
-# Windows installs the .dll as RUNTIME, Linux the .so and macOS the .dylib as LIBRARY.
-set(REAPER_USER_PLUGINS "UserPlugins")
-install(
-    TARGETS
-        ${PROJECT_NAME}
-    RUNTIME
-        DESTINATION "${REAPER_USER_PLUGINS}"
-    LIBRARY
-        DESTINATION "${REAPER_USER_PLUGINS}"
-)
-
-if(WIN32)
-    install(FILES $<TARGET_PDB_FILE:${PROJECT_NAME}> DESTINATION "${REAPER_USER_PLUGINS}" OPTIONAL)
-endif()

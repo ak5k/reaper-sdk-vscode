@@ -1,0 +1,52 @@
+# Adds all artifacts of this run to the draft release. The caller has to grant "contents: write".
+name: Add the files to the release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag of the draft release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Upload artifacts to release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Someone may have published the draft during the build.
+      - name: Refuse to touch a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if replaceable=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease' 2>&1); then
+            if [ "$replaceable" != "true" ]; then
+              echo "::error::Release $TAG is already published; not changing it."
+              exit 1
+            fi
+          elif [ "$replaceable" != "release not found" ]; then
+            echo "::error::Could not check release $TAG: $replaceable"
+            exit 1
+          fi
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          path: release-artifacts
+
+      - name: Upload artifacts to release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: true
+          generate_release_notes: false
+          files: release-artifacts/**
+          fail_on_unmatched_files: true
+          overwrite_files: true

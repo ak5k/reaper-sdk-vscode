@@ -1,0 +1,72 @@
+# Runs the unit tests with and without sanitizers, and clang-tidy, on Linux.
+name: Check the plug-in
+
+on:
+  workflow_call:
+    inputs:
+      repository:
+        description: The repository to check out instead of the caller's, which the CI of reaper-common uses
+        required: false
+        default: ''
+        type: string
+      common_ref:
+        description: The branch or commit of reaper-common to put into common/
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The realtime sanitizer needs Clang 20 or later.
+        preset: [ci, asan, tsan, rtsan, tidy]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          # CMake reads the version from the tags.
+          fetch-depth: 0
+
+      - name: Get the latest common/
+        env:
+          COMMON_REF: ${{ inputs.common_ref }}
+        run: |
+          set -euo pipefail
+          # The template has its own copy, which has to work without this step.
+          if [ -f .gitmodules ] || [ "$COMMON_REF" != main ]; then
+            rm -rf common
+            git clone -q https://github.com/ak5k/reaper-common common
+            git -C common fetch -q origin "$COMMON_REF"
+            git -C common checkout -q --detach FETCH_HEAD
+            git -C common log -1 --format='reaper-common commit: %H'
+          fi
+
+      - name: Cache CMake deps
+        uses: actions/cache@v6
+        with:
+          path: build/${{ matrix.preset }}/_deps
+          key: ${{ inputs.repository }}${{ matrix.preset }}-${{ hashFiles('CMakeLists.txt', 'cmake/**/*.cmake', 'common/cmake/*.cmake') }}
+
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build clang clang-tidy
+
+      - name: Configure
+        run: |
+          # CMake skips a missing clang-tidy without an error.
+          command -v clang-tidy
+          cmake --preset ${{ matrix.preset }} -DREAPER_COMMON_UPDATE=OFF
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        if: matrix.preset != 'tidy'
+        run: ctest --preset ${{ matrix.preset }} -j

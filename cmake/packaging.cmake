@@ -42,6 +42,45 @@ set(_pkg_productbuild_identifier "io.github.your-username.your-plugin")
 set(_pkg_nsis_shortcut_target "")
 set(_pkg_nsis_shortcut_name "")
 
+# ── Signing identity of the macOS package ────────────────────────────────────
+
+if(APPLE AND CODESIGN_ALL_BINARIES)
+    option(
+        CODESIGN_REQUIRE_NOTARIZATION
+        "Fail configuration unless code signing is configured with a Developer ID identity suitable for notarization."
+        OFF
+    )
+    if(CODESIGN_REQUIRE_NOTARIZATION AND CODESIGN_IDENTITY STREQUAL "-")
+        message(
+            FATAL_ERROR
+            "Apple notarization requires a Developer ID Application signing identity. Set CODESIGN_IDENTITY accordingly."
+        )
+    endif()
+
+    set(CODESIGN_INSTALLER_IDENTITY
+        "$ENV{CODESIGN_INSTALLER_IDENTITY}"
+        CACHE STRING
+        "macOS Developer ID Installer identity for signing .pkg files (productbuild)."
+    )
+    if(CODESIGN_INSTALLER_IDENTITY STREQUAL "")
+        execute_process(
+            COMMAND
+                security find-identity -v -p basic
+            OUTPUT_VARIABLE _keychain_identities
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+        if(_keychain_identities MATCHES "\"(Developer ID Installer: [^\"]+)\"")
+            set(CODESIGN_INSTALLER_IDENTITY
+                "${CMAKE_MATCH_1}"
+                CACHE STRING
+                "macOS Developer ID Installer identity for signing .pkg files (productbuild)."
+                FORCE
+            )
+        endif()
+    endif()
+endif()
+
 # ── Common metadata ──────────────────────────────────────────────────────────
 
 set(CPACK_PACKAGE_NAME "${PROJECT_NAME}")
