@@ -52,12 +52,7 @@ target_include_directories(reaper-sdk SYSTEM INTERFACE "${reaper-sdk_SOURCE_DIR}
 target_link_libraries(reaper-sdk INTERFACE WDL::WDL)
 target_link_libraries(${PROJECT_NAME}_lib PUBLIC reaper-sdk)
 if(WIN32)
-    target_compile_definitions(
-        ${PROJECT_NAME}_lib
-        PUBLIC
-            NOMINMAX
-            UNICODE
-    )
+    target_compile_definitions(${PROJECT_NAME}_lib PUBLIC NOMINMAX)
 endif()
 
 # main.cpp imports the REAPER API functions that the sources use.
