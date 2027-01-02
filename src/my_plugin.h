@@ -5,6 +5,7 @@
 #include <WDL/wdltypes.h>
 //
 #include <reaper_plugin.h>
+#include <realtime_check.h>
 
 #define STRINGIZE_ARGUMENT(x) #x
 #define STRINGIZE(x)          STRINGIZE_ARGUMENT(x)
@@ -34,6 +35,6 @@ int ReaScriptAPIFunctionExample(
     double* sumOutOptional,
     char* copyOutOptional,
     int copySize
-);
+) REALTIME_CHECKED;
 
 } // namespace PROJECT_NAME

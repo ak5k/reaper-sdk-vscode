@@ -1,7 +1,9 @@
 #include "my_plugin.h"
 
+#include <memory>
 #include <stdio.h>
 
+#include <realtime_check.h>
 #include <reaper_plugin_functions.h>
 #include <reascript_vararg.h>
 
@@ -14,14 +16,17 @@ namespace PROJECT_NAME
 
 // --- State ------------------------------------------------------------------
 
-// Our mighty program state
-struct ActionState
+// Our mighty program state: all that the plug-in keeps between the calls from REAPER. Those should not use the heap, so
+// keep strings, vectors and maps here, and reserve them in a constructor.
+class State
 {
-    int commandId; // 0 while the plug-in is idle
-    bool isActive;
+public:
+    int commandId{0};
+    bool isActive{false};
 };
 
-static ActionState actionState = {0, false};
+// From Register() until Unregister(), or null while the plug-in is idle
+static std::unique_ptr<State> state;
 
 static const char ACTION_NAME[] = STRINGIZE(PROJECT_VENDOR) ": " STRINGIZE(PROJECT_NAME);
 static custom_action_register_t action = {0, ACTION_ID, ACTION_NAME, nullptr};
@@ -31,7 +36,7 @@ REAPER_PLUGIN_HINSTANCE hInstance = nullptr;
 // --- Business logic ---------------------------------------------------------
 
 // Called on every timer tick when the action is active, or once per trigger.
-static void MainFunctionOfMyPlugin()
+static void MainFunctionOfMyPlugin() REALTIME_CHECKED
 {
     ShowConsoleMsg("hello, world\n");
 }
@@ -40,16 +45,17 @@ static void MainFunctionOfMyPlugin()
 
 static void SetActive(bool isActive)
 {
-    if (isActive == actionState.isActive)
+    if (isActive == state->isActive)
         return;
-    actionState.isActive = isActive;
+    state->isActive = isActive;
     plugin_register(isActive ? "timer" : "-timer", (void*)MainFunctionOfMyPlugin);
 }
 
 // Called when any action is triggered. Returns true if we handled it.
-static bool OnAction(KbdSectionInfo*, int command, int value, int /*value2*/, int /*relativeMode*/, HWND)
+static bool
+OnAction(KbdSectionInfo*, int command, int value, int /*value2*/, int /*relativeMode*/, HWND) REALTIME_CHECKED
 {
-    if (command != actionState.commandId)
+    if (command != state->commandId)
         return false;
 
     // REAPER runs the action again with 0 when a MIDI button is released.
@@ -57,7 +63,7 @@ static bool OnAction(KbdSectionInfo*, int command, int value, int /*value2*/, in
         return true;
 
     if (RUN_ON_TIMER)
-        SetActive(!actionState.isActive);
+        SetActive(!state->isActive);
     else
         MainFunctionOfMyPlugin();
     return true;
@@ -65,11 +71,11 @@ static bool OnAction(KbdSectionInfo*, int command, int value, int /*value2*/, in
 
 // Called by REAPER to query the toggle state of an action.
 // Returns 1 (active), 0 (inactive), or -1 (not our command, or no toggle).
-static int GetToggleState(int command)
+static int GetToggleState(int command) REALTIME_CHECKED
 {
-    if (command != actionState.commandId || !RUN_ON_TIMER)
+    if (command != state->commandId || !RUN_ON_TIMER)
         return -1;
-    return actionState.isActive ? 1 : 0;
+    return state->isActive ? 1 : 0;
 }
 
 // --- Exported ReaScript API functions ---------------------------------------
@@ -96,7 +102,7 @@ int ReaScriptAPIFunctionExample(
     double* sumOutOptional,
     char* copyOutOptional,
     int copySize
-)
+) REALTIME_CHECKED
 {
     if (addendInOptional && sumOutOptional)
         *sumOutOptional = *addendInOptional + wholeNumber + decimalNumber;
@@ -122,7 +128,7 @@ static void GetVersion(
     int commitSize,
     char* branchOut,
     int branchSize
-)
+) REALTIME_CHECKED
 {
     *majorOut = PROJECT_VERSION_MAJOR;
     *minorOut = PROJECT_VERSION_MINOR;
@@ -155,9 +161,11 @@ static const Registration REGISTRATIONS[] = {
 // Called on load.
 void Register()
 {
-    actionState.commandId = plugin_register("custom_action", &action);
-    if (actionState.commandId == 0)
+    state = std::make_unique<State>();
+    state->commandId = plugin_register("custom_action", &action);
+    if (state->commandId == 0)
     {
+        state.reset();
         ShowConsoleMsg(STRINGIZE(PROJECT_NAME) " is not loaded: another copy of it is already loaded.\n");
         return;
     }
@@ -169,7 +177,7 @@ void Register()
 // Called on unload.
 void Unregister()
 {
-    if (actionState.commandId == 0)
+    if (!state)
         return;
 
     SetActive(false);
@@ -180,7 +188,7 @@ void Unregister()
         plugin_register(type, registration.pointer);
     }
     plugin_register("-custom_action", &action);
-    actionState.commandId = 0;
+    state.reset();
 }
 
 } // namespace PROJECT_NAME
