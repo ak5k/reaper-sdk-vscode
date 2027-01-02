@@ -27,9 +27,21 @@ if(NOT TESTS_WITHOUT_MAIN)
     # The tests load the plug-in through its entry point, as REAPER does.
     target_sources(${PROJECT_NAME}_tests PRIVATE "${CMAKE_SOURCE_DIR}/src/main.cpp")
 endif()
+
+# A library, so that an extension can have a fake REAPER of its own instead.
+add_library(reaper_common_testing STATIC "${CMAKE_CURRENT_LIST_DIR}/../src/testing/fake_plugin_host.cpp")
+target_link_libraries(
+    reaper_common_testing
+    PUBLIC
+        ${PROJECT_NAME}_lib
+        GTest::gtest
+)
+set_project_compile_options(reaper_common_testing)
+
 target_link_libraries(
     ${PROJECT_NAME}_tests
     PRIVATE
+        reaper_common_testing
         ${PROJECT_NAME}_lib
         GTest::gtest_main
 )

@@ -39,12 +39,12 @@ TEST_F(MyPluginTest, ActionTurnsTheTimerOnAndOff)
     EXPECT_TRUE(RunFakeAction(command, 63));
     EXPECT_EQ(getToggleState(command), 1);
     RunFakeTimers();
-    EXPECT_EQ(fakeReaper.console, "hello, world\n");
+    EXPECT_EQ(fakeHost.console, "hello, world\n");
 
     EXPECT_TRUE(RunFakeAction(command, 63));
     EXPECT_EQ(getToggleState(command), 0);
     RunFakeTimers();
-    EXPECT_EQ(fakeReaper.console, "hello, world\n");
+    EXPECT_EQ(fakeHost.console, "hello, world\n");
 }
 
 TEST_F(MyPluginTest, ReleasedMidiButtonDoesNotRunTheActionAgain)
@@ -52,7 +52,7 @@ TEST_F(MyPluginTest, ReleasedMidiButtonDoesNotRunTheActionAgain)
     EXPECT_TRUE(RunFakeAction(command, 127));
     EXPECT_TRUE(RunFakeAction(command, 0));
     RunFakeTimers();
-    EXPECT_EQ(fakeReaper.console, "hello, world\n");
+    EXPECT_EQ(fakeHost.console, "hello, world\n");
 }
 
 TEST_F(MyPluginTest, OtherActionsAreNotHandled)
