@@ -3,6 +3,7 @@
 #   ${PROJECT_NAME}        the plug-in, with src/main.cpp
 #   ${PROJECT_NAME}_tests  the unit tests
 # Set TESTS_WITHOUT_MAIN before, if the fake REAPER of the tests defines the API functions itself, as src/main.cpp does.
+# Set REAPER_TESTS before, if the extension has a run-reaper-tests.sh.
 # Set CLANG_TIDY_EXTRA_CHECKS before, such as to "-readability-identifier-naming", where a project needs other rules.
 # These files are used when they exist: src/config.h.in, src/res.rc, and third_party/ for headers of others.
 include_guard(GLOBAL)

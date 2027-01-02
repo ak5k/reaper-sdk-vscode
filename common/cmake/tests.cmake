@@ -47,3 +47,38 @@ target_link_libraries(
 )
 set_project_compile_options(${PROJECT_NAME}_tests)
 gtest_discover_tests(${PROJECT_NAME}_tests DISCOVERY_MODE PRE_TEST)
+
+# For an extension that tests itself in a real REAPER, with a run-reaper-tests.sh that calls the one in
+# common/reaper-tests. The target reaper_tests runs all tests without windows.
+if(REAPER_TESTS)
+    if(WIN32)
+        # In PowerShell, bash can be the one of WSL. Git for Windows brings the right one.
+        get_filename_component(_git_folder "${GIT_EXECUTABLE}" DIRECTORY)
+        find_program(
+            BASH_EXECUTABLE
+            NAMES
+                bash
+            PATHS
+                "${_git_folder}/../bin"
+                "${_git_folder}/../../bin"
+            NO_DEFAULT_PATH
+            REQUIRED
+        )
+    else()
+        find_program(BASH_EXECUTABLE bash REQUIRED)
+    endif()
+    add_custom_target(
+        reaper_tests
+        COMMAND
+            "${BASH_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/run-reaper-tests.sh" "$<TARGET_FILE:${PROJECT_NAME}>"
+        DEPENDS
+            ${PROJECT_NAME}
+        USES_TERMINAL
+        VERBATIM
+    )
+    if(WIN32)
+        add_executable(reaper_test_host "${CMAKE_CURRENT_LIST_DIR}/../reaper-tests/reaper_test_host.cpp")
+        set_project_compile_options(reaper_test_host)
+        add_dependencies(reaper_tests reaper_test_host)
+    endif()
+endif()
