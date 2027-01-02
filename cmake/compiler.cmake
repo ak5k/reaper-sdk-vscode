@@ -39,7 +39,6 @@ if(MSVC)
         $<$<NOT:$<CONFIG:Debug>>:/Gy>
         $<$<NOT:$<CONFIG:Debug>>:/Gw>
         $<$<NOT:$<CONFIG:Debug>>:/Zc:inline>
-        $<$<NOT:$<CONFIG:Debug>>:/fp:fast>
     )
     set(_link_flags
         # Drop unreferenced code and duplicate sections
@@ -55,7 +54,6 @@ else()
         -fstack-protector-strong
         # REAPER and WDL expect a signed char, also on ARM.
         -fsigned-char
-        $<$<NOT:$<CONFIG:Debug>>:-ffast-math>
         $<$<NOT:$<CONFIG:Debug>>:-ffunction-sections>
         $<$<NOT:$<CONFIG:Debug>>:-fdata-sections>
         # Compilers from Ubuntu's amd64v3 packages, as on GitHub's runners, target
