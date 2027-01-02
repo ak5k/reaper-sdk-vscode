@@ -185,7 +185,7 @@ jobs:
           echo "XP_TOOLS=$RUNNER_TEMP/xp-tools" >> "$GITHUB_ENV"
 
       - name: Cache the tools for old macOS versions
-        if: matrix.toolchain == 'macos-intel'
+        if: matrix.toolchain == 'macos-intel' && github.event_name != 'schedule' # which has to find missing downloads
         uses: actions/cache@v6
         with:
           path: ~/old-macos-tools
@@ -199,6 +199,7 @@ jobs:
           echo "OLD_MACOS_TOOLS=$HOME/old-macos-tools" >> "$GITHUB_ENV"
 
       - name: Cache CMake deps
+        if: github.event_name != 'schedule'
         uses: actions/cache@v6
         with:
           path: build/_deps

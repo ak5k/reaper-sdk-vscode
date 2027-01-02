@@ -51,6 +51,7 @@ jobs:
         run: cp -R common/example/. .
 
       - name: Cache CMake deps
+        if: github.event_name != 'schedule' # which has to find missing downloads
         uses: actions/cache@v6
         with:
           path: build/${{ matrix.preset }}/_deps
