@@ -6,7 +6,7 @@ Extensions that are built with this run on nearly all systems that REAPER or Rea
 | --- | --- | --- | --- |
 | Windows x86, x64 | XP SP3, XP x64 SP2 | compiler 14.16 of Visual Studio 2017, and the Windows SDK 7.1A | newer compilers use functions that XP lacks |
 | Windows arm64ec | 11 | newest Visual Studio | |
-| macOS x86_64, i386 | 10.13, possibly older ones from 10.7 on | newest Xcode, with the macOS 10.7 SDK and the linker ld64 | Xcode 27 can't link for i386 or macOS 10.7, but still compiles for them |
+| macOS x86_64, i386 | 10.6, since REAPER 7.86 doesn't start on 10.5 | newest Xcode, with the macOS 10.5 SDK, the linker ld64, and LLVM's C++ library inside the plug-in | Xcode 27 can't link for i386 or macOS 10.5, but still compiles for them, and macOS has a modern C++ library only since 10.7 |
 | macOS arm64 | 11.0 | Xcode 26 | Xcode 27 supports only macOS 12 and newer |
 | Linux, 4 architectures | Ubuntu 18.04 (glibc 2.27) | GCC of Ubuntu 20.04, in a container, with the system libraries of 18.04 | the C++ library of a newer compiler needs a newer system |
 
@@ -24,7 +24,7 @@ cmake --build build/xp-x86 --config Release
 
 Keep a copy of this folder: nobody else can make this compiler, in case Microsoft takes the files offline.
 
-For the Intel Macs, [get-old-macos-tools.sh](../ci/get-old-macos-tools.sh) gets the SDK and builds the linker, whose source is open:
+For the Intel Macs, [get-old-macos-tools.sh](../ci/get-old-macos-tools.sh) gets the SDK, and builds the linker and the C++ library, whose sources are open:
 
 ```sh
 common/ci/get-old-macos-tools.sh ~/old-macos-tools
@@ -47,16 +47,17 @@ cmake --build build/linux-old --parallel
 - The linker takes each function from the first library that has it, so the old ones come first. Otherwise, `pow`, `exp` and `log` need glibc 2.29, and `fcntl` in a 32-bit plug-in needs 2.28.
 - The C++ library stays that of the user's system. [old_linux.cpp](../src/old_linux.cpp) holds the one function that 18.04 lacks.
 
-An extension with JUCE can't follow: JUCE needs Windows 10 1607 and macOS 10.11.
+An extension with the current JUCE can't follow: JUCE 9 needs Windows 10 1607 and macOS 10.11.
 
 ## Write code for them
 
 - **Use C++17 without compiler extensions**, also in headers. The compiler for Windows XP supports nothing newer in full.
-- **Don't use `std::filesystem` in a plug-in**: macOS has it since 10.15. For a UTF-8 path, use `fopenUTF8` from `WDL/win32_utf8.h`, which is plain `fopen` outside Windows. On Windows, build `win32_utf8.c`, too. Tests can use it, since they are not released.
+- **Don't use `std::filesystem` in a plug-in**: the C++ library for Intel Macs is built without it. For a UTF-8 path, use `fopenUTF8` from `WDL/win32_utf8.h`, which is plain `fopen` outside Windows. On Windows, build `win32_utf8.c`, too. Tests can use it, since they are not released.
 - **Don't rely on infinity or NaN**: compare with a finite limit instead of calling `isfinite` or `isnan`. The preset `asan` also finds divisions by zero.
 - **Use a static in a function first on the main thread** when other threads use it, too. The XP build has `/Zc:threadSafeInit-`, since XP doesn't set up the thread-local data for safe statics in a DLL that is loaded later. This includes statics in libraries.
 - **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and some not even on Windows 7.
-- **A function that macOS 10.7 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time.
+- **A function that macOS 10.5 lacks is an error**, since the build uses its SDK. Look up a newer one with `dlsym` at run time, or add it to [old_macos.h](../src/old_macos.h) when a library needs it.
+- **Don't use `thread_local` in a plug-in**: macOS has it since 10.7.
 - **The CI checks that a Linux plug-in needs nothing newer than Ubuntu 18.04**, and names the function otherwise. Avoid it, or add it to [old_linux.cpp](../src/old_linux.cpp) when it is a template of the C++ library.
 
 ## Test on them
@@ -75,7 +76,19 @@ common/reaper-tests/old-systems/run-in-xp.sh xp.qcow2 reaper-x86 reaper_my_exten
 - For an extension without tests of its own, use [smoke_test.lua](../reaper-tests/smoke_test.lua), which checks that its actions or functions exist.
 - A disk from QEMU stops in Hyper-V with the blue screen `0x7B`, until the registry of XP knows the disk controller `pci#ven_8086&dev_7111`.
 
-The plug-ins for Intel Macs are built for macOS 10.7, but nobody has run them on a version before 10.13. That is the oldest that [OSX-KVM](https://github.com/kholia/OSX-KVM) installs, and i386 programs run only up to 10.14. Apple's licence allows macOS in a virtual machine only on Apple hardware.
+Apple's licences allow its systems only on Apple hardware.
+
+Mac OS X 10.6 runs in QEMU with KVM, also on an AMD processor, from its retail disc and with [OpenCore-ISO](https://github.com/LongQT-sea/OpenCore-ISO) 0.7:
+
+- **OpenCore**: turn on `RebuildAppleMemoryMap` and `AllowRelocationBlock` in the `config.plist`, under `Booter` > `Quirks`. Without them, it doesn't boot.
+- **QEMU**: `-machine q35 -m 2048 -smp 4,cores=4 -cpu Nehalem,vendor=GenuineIntel -smbios type=2`, with UEFI firmware, `isa-applesmc`, SATA disks, `usb-kbd`, `usb-tablet` and the network card `e1000-82545em`, as in OSX-KVM.
+- **Installer**: copy the HFS partition of the disc into an image with a GUID partition table, and attach it as a hard disk.
+- **End of the installation**: it stops after "The installation is complete". Turn it off then, and start the new disk from OpenCore.
+- **Tests over SSH**: allow `ssh-rsa` in your SSH client. 10.6 lacks `pkill`, which [run-reaper-tests.sh](../reaper-tests/run-reaper-tests.sh) needs.
+
+10.5 runs with the same settings, but sometimes hangs while it starts.
+
+macOS 10.13 is the oldest that [OSX-KVM](https://github.com/kholia/OSX-KVM) installs, and i386 programs run only up to 10.14.
 
 - It needs an older USB controller, `-device usb-ehci`, and the network card `e1000-82545em`.
 - Its installer doesn't reach Apple's server by itself. Set the address in its Terminal first:
