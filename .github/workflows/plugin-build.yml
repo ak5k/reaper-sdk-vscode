@@ -66,38 +66,51 @@ jobs:
             container: ubuntu:20.04
             arch: i686
             cross_compiler: g++-multilib
+            toolchain: linux-cross
             toolchain_prefix: i386-linux-gnu
           - name: linux-armv7l
             os: ubuntu-latest
             container: ubuntu:20.04
             arch: armv7l
             cross_compiler: g++-arm-linux-gnueabihf
+            toolchain: linux-cross
             toolchain_prefix: arm-linux-gnueabihf
           - name: linux-aarch64
             os: ubuntu-26.04-arm
             container: ubuntu:20.04
             arch: aarch64
+          # For Windows XP and newer. Visual Studio 2026 doesn't have this toolset.
           - name: windows-x64
-            os: windows-latest
+            os: windows-2022
             arch: x64
-            cmake_args: -A x64
-            test: true
+            cmake_args: -A x64 -T v141_xp
           - name: windows-x86
-            os: windows-latest
+            os: windows-2022
             arch: x86
-            cmake_args: -A Win32
+            cmake_args: -A Win32 -T v141_xp
           - name: windows-arm64ec
             os: windows-latest
             arch: arm64ec
             cmake_args: -A ARM64EC
+          # For macOS 10.9 and newer. Xcode 27 can't link i386.
           - name: macos-x86_64
-            os: macos-latest
+            os: macos-15
             arch: x86_64
-            cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+            cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64
+            toolchain: macos-intel
+            macos: '10.9'
+          - name: macos-i386
+            os: macos-15
+            arch: i386
+            cmake_args: -DCMAKE_OSX_ARCHITECTURES=i386
+            toolchain: macos-intel
+            macos: '10.9'
+          # Xcode 27 supports only macOS 12 and newer.
           - name: macos-arm64
-            os: macos-latest
+            os: macos-26
             arch: arm64
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+            macos: '11.0'
             test: true
     env:
       # common/cmake/linux-cross.cmake reads both.
@@ -152,6 +165,31 @@ jobs:
             git -C common log -1 --format='reaper-common commit: %H'
           fi
 
+      - name: Install the toolset for Windows XP, and CMake
+        if: endsWith(matrix.cmake_args, '_xp')
+        shell: pwsh
+        run: |
+          $installer = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer"
+          $studio = & "$installer/vswhere.exe" -latest -property installationPath
+          $arguments = 'modify', '--installPath', "`"$studio`"", '--quiet', '--norestart', '--nocache',
+              '--add', 'Microsoft.VisualStudio.Component.VC.v141.x86.x64',
+              '--add', 'Microsoft.VisualStudio.Component.WinXP'
+          $setup = Start-Process "$installer/setup.exe" $arguments -Wait -PassThru
+          if ($setup.ExitCode -notin 0, 3010) { throw "The installer ended with code $($setup.ExitCode)." }
+          # The CMake of this runner is too old.
+          pipx install cmake
+          pipx environment --value PIPX_BIN_DIR >> $env:GITHUB_PATH
+
+      - name: Get the macOS 10.9 SDK
+        if: matrix.toolchain == 'macos-intel'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.9.sdk.tar.xz
+          echo 'fcf88ce8ff0dd3248b97f4eb81c7909f2cc786725de277f4d05a2b935cc49de0  MacOSX10.9.sdk.tar.xz' | shasum -a 256 -c
+          tar -xf MacOSX10.9.sdk.tar.xz
+          echo "OLD_MACOS_SDK=$RUNNER_TEMP/MacOSX10.9.sdk" >> "$GITHUB_ENV"
+
       - name: Cache CMake deps
         uses: actions/cache@v6
         with:
@@ -166,7 +204,7 @@ jobs:
           -DCLANG_TIDY_ENABLE=OFF
           -DREAPER_COMMON_UPDATE=OFF
           ${{ matrix.cmake_args }}
-          ${{ matrix.cross_compiler && '-DCMAKE_TOOLCHAIN_FILE=common/cmake/linux-cross.cmake' || '' }}
+          ${{ matrix.toolchain && format('-DCMAKE_TOOLCHAIN_FILE=common/cmake/{0}.cmake', matrix.toolchain) || '' }}
 
       - name: Build
         run: cmake --build build --config Release --parallel
@@ -196,6 +234,24 @@ jobs:
             exit 1
           fi
 
+      - name: Check that Windows XP has all functions that the plugin imports
+        if: endsWith(matrix.cmake_args, '_xp')
+        run: python common/ci/check-xp-imports.py build/Release/reaper_*.dll
+
+      - name: Check that the plugin runs on the oldest macOS
+        if: matrix.macos
+        run: |
+          set -euo pipefail
+          # Older versions have the load command LC_VERSION_MIN_MACOSX with "version", newer ones LC_BUILD_VERSION with "minos".
+          commands="$(otool -l build/reaper_*.dylib)"
+          echo "$commands" | grep -A 4 -E 'LC_VERSION_MIN_MACOSX|LC_BUILD_VERSION'
+          version="$(awk '/LC_VERSION_MIN_MACOSX|LC_BUILD_VERSION/ { found = 1 }
+            found && ($1 == "version" || $1 == "minos") { print $2; exit }' <<< "$commands")"
+          if [ "$version" != '${{ matrix.macos }}' ] || [ "$(lipo -archs build/reaper_*.dylib)" != '${{ matrix.arch }}' ]; then
+            echo "::error::The plugin is not built for macOS ${{ matrix.macos }} on ${{ matrix.arch }}."
+            exit 1
+          fi
+
       - name: Sign the plugin
         if: runner.os == 'Windows' && inputs.sign && env.AZURE_TENANT_ID != ''
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
@@ -216,10 +272,7 @@ jobs:
       # Only a project that includes CPack has the packages.
       - name: Install NSIS
         if: runner.os == 'Windows' && hashFiles('build/CPackConfig.cmake') != ''
-        run: |
-          set -euo pipefail
-          winget install --id NSIS.NSIS --exact --source winget --silent --disable-interactivity \
-            --accept-package-agreements --accept-source-agreements
+        run: choco install nsis --yes --no-progress
 
       - name: Build package
         if: hashFiles('build/CPackConfig.cmake') != ''
@@ -285,3 +338,43 @@ jobs:
             build/packages/*.exe
             build/packages/*.pkg
           if-no-files-found: error
+
+  # GoogleTest doesn't support the old compiler of the Windows builds above.
+  windows-tests:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.checkout_ref }}
+          # CMake reads the version from the tags.
+          fetch-depth: 0
+
+      - name: Get the latest common/
+        env:
+          COMMON_REF: ${{ inputs.common_ref }}
+        run: |
+          set -euo pipefail
+          # The template has its own copy, which has to work without this step.
+          if [ -f .gitmodules ] || [ "$COMMON_REF" != main ]; then
+            rm -rf common
+            git clone -q https://github.com/ak5k/reaper-common common
+            git -C common fetch -q origin "$COMMON_REF"
+            git -C common checkout -q --detach FETCH_HEAD
+            git -C common log -1 --format='reaper-common commit: %H'
+          fi
+
+      - name: Configure
+        run: >-
+          cmake -B build -A x64 -DBUILD_TESTING=ON -DWARNINGS_AS_ERRORS=ON -DCLANG_TIDY_ENABLE=OFF
+          -DREAPER_COMMON_UPDATE=OFF "-DCMAKE_INSTALL_PREFIX=$RUNNER_TEMP/install"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error -j

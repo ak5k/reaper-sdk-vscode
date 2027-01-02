@@ -82,11 +82,13 @@ GitHub Actions builds the plug-in for these systems. The binaries need no extra 
 
 | System | Architectures | Oldest version |
 | --- | --- | --- |
-| Windows | x64, x86, ARM64EC | as REAPER; the Visual C++ runtime is inside the DLL |
-| macOS | arm64, x86_64 | 11.0 |
+| Windows | x64, x86 | XP; the Visual C++ runtime is inside the DLL |
+| Windows | ARM64EC | 11 |
+| macOS | arm64 | 11.0 |
+| macOS | x86_64, i386 | 10.9 |
 | Linux | x86_64, i686, armv7l, aarch64 | Ubuntu 20.04 or another with glibc 2.31 |
 
-A build on your own Linux needs a system at least as new as yours.
+A build on your own computer runs only on newer systems. [common/docs/old-systems.md](common/docs/old-systems.md) tells what code for old systems has to avoid, and how to test on them.
 
 ## Make it your own
 

@@ -28,6 +28,20 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # Visual C++ runtime. Applies only to targets created after this line.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# The toolset v141_xp of Visual Studio builds for Windows XP.
+if(CMAKE_GENERATOR_TOOLSET MATCHES "_xp$")
+    add_compile_definitions(
+        _WIN32_WINNT=0x0501
+        WINVER=0x0501
+        # Its Windows SDK lacks these two, which swap the bytes of a 64-bit number.
+        htonll=_byteswap_uint64
+        ntohll=_byteswap_uint64
+    )
+    # XP doesn't set up the thread-local data that thread-safe statics need in a DLL that is loaded later. So a static
+    # in a function must not be used by two threads at once the first time.
+    add_compile_options(/Zc:threadSafeInit-)
+endif()
+
 # The core library holds everything but the entry point, so tests can link to it.
 add_library(${PROJECT_NAME}_lib STATIC)
 file(GLOB_RECURSE _sources CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
