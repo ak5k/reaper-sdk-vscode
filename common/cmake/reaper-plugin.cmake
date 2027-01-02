@@ -1,8 +1,9 @@
 # Builds a REAPER extension from the sources in src/. Include this after project(). It makes these targets:
-#   ${PROJECT_NAME}_lib    everything but src/main.cpp, src/*_test.cpp and src/testing/
+#   ${PROJECT_NAME}_lib    everything but src/main.cpp, src/*_test.cpp and src/testing/; needs at least one .cpp file
 #   ${PROJECT_NAME}        the plug-in, with src/main.cpp
 #   ${PROJECT_NAME}_tests  the unit tests
 # Set TESTS_WITHOUT_MAIN before, if the fake REAPER of the tests defines the API functions itself, as src/main.cpp does.
+# Set INSTALL_AFTER_BUILD before, to copy the plug-in into REAPER after each build.
 # Set REAPER_TESTS before, if the extension has a run-reaper-tests.sh.
 # Set CLANG_TIDY_EXTRA_CHECKS before, such as to "-readability-identifier-naming", where a project needs other rules.
 # These files are used when they exist: src/config.h.in, src/res.rc, and third_party/ for headers of others.
@@ -14,7 +15,10 @@ cmake_policy(SET CMP0168 OLD)
 include(FetchContent)
 
 if(NOT PROJECT_NAME MATCHES "^[A-Za-z][A-Za-z0-9_]*$")
-    message(FATAL_ERROR "The project name is also a C++ namespace: use only letters, digits and _.")
+    message(
+        FATAL_ERROR
+        "The project name is also a C++ namespace: start with a letter, and use only letters, digits and _."
+    )
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
@@ -125,14 +129,17 @@ endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/code-signing.cmake")
 
-# After the signing, which also runs after the build.
-add_custom_command(
-    TARGET ${PROJECT_NAME}
-    POST_BUILD
-    COMMAND
-        ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
-    COMMENT "Installing ${PROJECT_NAME}..."
-    VERBATIM
-)
+option(INSTALL_AFTER_BUILD "Install the plug-in into CMAKE_INSTALL_PREFIX after each build" OFF)
+if(INSTALL_AFTER_BUILD)
+    # After the signing, which also runs after the build.
+    add_custom_command(
+        TARGET ${PROJECT_NAME}
+        POST_BUILD
+        COMMAND
+            ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}" --config $<CONFIG>
+        COMMENT "Installing ${PROJECT_NAME}..."
+        VERBATIM
+    )
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/tests.cmake")

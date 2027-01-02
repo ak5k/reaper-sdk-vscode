@@ -1,6 +1,6 @@
 # Old systems
 
-The extensions run on nearly all systems that REAPER or ReaPack supports. Only the age of the target matters, not that of the build tools: use the newest tools, and an older one only where the newest can't reach the target.
+Extensions that are built with this run on nearly all systems that REAPER or ReaPack supports. Only the age of the target matters, not that of the build tools: use the newest tools, and an older one only where the newest can't reach the target.
 
 | Plug-in | Oldest system | Built with | Why not newer |
 | --- | --- | --- | --- |
@@ -57,8 +57,8 @@ An extension with JUCE can't follow: JUCE needs Windows 10 1607 and macOS 10.11.
 - **Don't use `std::filesystem` in a plug-in**: macOS has it since 10.15. For a UTF-8 path, use `fopenUTF8` from `WDL/win32_utf8.h`, which is plain `fopen` outside Windows. On Windows, build `win32_utf8.c`, too. Tests can use it, since they are not released.
 - **Don't rely on infinity or NaN**: compare with a finite limit instead of calling `isfinite` or `isnan`. The preset `asan` also finds divisions by zero.
 - **Use a static in a function first on the main thread** when other threads use it, too. The XP build has `/Zc:threadSafeInit-`, since XP doesn't set up the thread-local data for safe statics in a DLL that is loaded later. This includes statics in libraries.
-- **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and the one of ReaBlink not even on Windows 7.
-- **A function that macOS 10.9 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time, as ReaKlik does for a permission.
+- **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and some not even on Windows 7.
+- **A function that macOS 10.9 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time.
 - **The CI checks that a Linux plug-in needs nothing newer than Ubuntu 18.04**, and names the function otherwise. Avoid it, or add it to [old_linux.cpp](../src/old_linux.cpp) when it is a template of the C++ library.
 
 ## Test on them
@@ -69,7 +69,7 @@ Windows XP, in WSL or on Linux with KVM:
 
 ```sh
 7z x reaper786-install.exe -oreaper-x86
-common/reaper-tests/old-systems/run-in-xp.sh xp.qcow2 reaper-x86 reaper_reablink-x86.dll src/reablink_test.lua
+common/reaper-tests/old-systems/run-in-xp.sh xp.qcow2 reaper-x86 reaper_my_extension-x86.dll src/my_extension_test.lua
 ```
 
 - Install XP in QEMU with your own licence, with `-machine pc -cpu core2duo` and an IDE disk. The script tells what has to be in its startup folder.
@@ -93,23 +93,19 @@ Ubuntu 18.04 runs in a container, with the REAPER of your computer:
 ```sh
 docker run --rm -v "$PWD:/plugin:ro" -v /opt/REAPER:/opt/REAPER:ro -w /plugin ubuntu:18.04 bash -c '
   apt-get update && apt-get install -y --no-install-recommends xvfb xauth procps libgtk-3-0 libasound2 libstdc++6
-  ./run-reaper-tests.sh build/linux-old/reaper_reablink-x86_64.so'
+  ./run-reaper-tests.sh build/linux-old/reaper_my_extension-x86_64.so'
 ```
 
 ## Tested so far
 
-On 2 January 2027, with REAPER 7.86:
+On 2 January 2027, seven extensions that are built with this ran in REAPER 7.86:
 
-| | XP SP3 (x86), XP x64 SP2 | macOS 10.13 (i386, x86_64) |
-| --- | --- | --- |
-| ReaBlink | its own tests | its own tests |
-| ReaLlm | loads, REAPER quits | loads; some of its own tests, x86_64 |
-| ReaFab, ReaMCULive, ReaSolotus | load, REAPER quits | load |
-| ReaKlik | loads, clicks and scrolls, REAPER quits | loads; clicks with the permission are not tested |
-| ReaChordSlop | x86: loads and draws its window, REAPER quits | loads |
+| System | Result |
+| --- | --- |
+| Windows XP SP3 (x86), XP x64 SP2 | All load, and REAPER quits. One passes its own tests, and also works over a network, with the firewall of XP off. One ran only on x86. |
+| macOS 10.13 (i386, x86_64) | All load. One passes its own tests. Clicks that need a permission of macOS are not tested. |
+| Ubuntu 18.04 and 26.04 (x86_64) | All load. One passes its own tests. The i686 files of three load without REAPER. |
 
-- ReaBlink on XP x86 and LinkHut on Linux find each other over a network, and follow each other's tempo. XP's firewall was off.
-- In Hyper-V, that XP sent to Link programs on the host but didn't answer them. The cause is unknown; the same disk works in QEMU.
-- On Ubuntu 18.04 and 26.04, ReaBlink passes its own tests, and ReaMCULive and ReaChordSlop load in REAPER. The i686 files of the three load there without REAPER. The others needed nothing newer than 18.04 before, and load there, too.
+In Hyper-V, XP sent to programs on the host over the network, but didn't answer them. The cause is unknown; the same disk works in QEMU.
 
 Not run: Linux on ARM, macOS 10.9 to 10.12, macOS 11 on arm64, and Windows Vista to 8.1.

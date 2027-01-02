@@ -1,4 +1,4 @@
-# Reads the version and the commit of the project from git, and turns on its git hooks.
+# Reads the version and the commit of the project from git, and turns on the git hook when the project asks for it.
 include_guard(GLOBAL)
 
 # ── Project metadata ─────────────────────────────────────────────────────────
@@ -66,12 +66,15 @@ endif()
 
 # ── Git hooks ────────────────────────────────────────────────────────────────
 
-if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
+option(USE_GIT_HOOKS "Let git run the hooks in common/.githooks instead of those in .git/hooks" OFF)
+if(USE_GIT_HOOKS AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     execute_process(
         COMMAND
             ${GIT_EXECUTABLE} config core.hooksPath common/.githooks
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_QUIET
-        ERROR_QUIET
+        RESULT_VARIABLE _hooks_result
     )
+    if(_hooks_result)
+        message(WARNING "The git hook is not turned on, since git can't change the settings of the repository.")
+    endif()
 endif()

@@ -14,11 +14,11 @@ on:
         required: false
         default: ''
         type: string
-      common_ref:
-        description: The branch or commit of reaper-common to put into common/
+      example:
+        description: Build example/ of reaper-common, which its own CI uses
         required: false
-        default: main
-        type: string
+        default: false
+        type: boolean
       sign:
         description: Sign the Windows files and notarize the macOS package, when the secrets for it exist
         required: false
@@ -146,6 +146,7 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Checkout
+        if: ${{ !inputs.example }}
         uses: actions/checkout@v7
         with:
           repository: ${{ inputs.repository || github.repository }}
@@ -153,19 +154,19 @@ jobs:
           # CMake reads the version from the tags.
           fetch-depth: 0
 
-      - name: Get the latest common/
-        env:
-          COMMON_REF: ${{ inputs.common_ref }}
-        run: |
-          set -euo pipefail
-          # The template has its own copy, which has to work without this step.
-          if [ -f .gitmodules ] || [ "$COMMON_REF" != main ]; then
-            rm -rf common
-            git clone -q https://github.com/ak5k/reaper-common common
-            git -C common fetch -q origin "$COMMON_REF"
-            git -C common checkout -q --detach FETCH_HEAD
-            git -C common log -1 --format='reaper-common commit: %H'
-          fi
+      # So that both fit together. A project with a copy of this workflow also has a copy of common/, and keeps it.
+      - name: Get common/ in the version of this workflow
+        if: inputs.example || job.workflow_repository != (inputs.repository || github.repository)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: common
+          persist-credentials: false
+
+      - name: Get the example
+        if: inputs.example
+        run: cp -R common/example/. .
 
       - name: Get the libraries of Ubuntu 18.04
         if: matrix.container
@@ -369,6 +370,7 @@ jobs:
         shell: bash
     steps:
       - name: Checkout
+        if: ${{ !inputs.example }}
         uses: actions/checkout@v7
         with:
           repository: ${{ inputs.repository || github.repository }}
@@ -376,19 +378,19 @@ jobs:
           # CMake reads the version from the tags.
           fetch-depth: 0
 
-      - name: Get the latest common/
-        env:
-          COMMON_REF: ${{ inputs.common_ref }}
-        run: |
-          set -euo pipefail
-          # The template has its own copy, which has to work without this step.
-          if [ -f .gitmodules ] || [ "$COMMON_REF" != main ]; then
-            rm -rf common
-            git clone -q https://github.com/ak5k/reaper-common common
-            git -C common fetch -q origin "$COMMON_REF"
-            git -C common checkout -q --detach FETCH_HEAD
-            git -C common log -1 --format='reaper-common commit: %H'
-          fi
+      # So that both fit together. A project with a copy of this workflow also has a copy of common/, and keeps it.
+      - name: Get common/ in the version of this workflow
+        if: inputs.example || job.workflow_repository != (inputs.repository || github.repository)
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: common
+          persist-credentials: false
+
+      - name: Get the example
+        if: inputs.example
+        run: cp -R common/example/. .
 
       - name: Configure
         run: >-

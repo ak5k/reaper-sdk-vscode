@@ -1,6 +1,6 @@
 -- Checks that an extension has loaded in REAPER, for systems where its own tests don't run. The filter names what it has
 -- to register, separated by commas: actions begin with "_", as in the Actions window, and the others are functions.
--- Example: --filter _AK5K_REALLM,Llm_Do
+-- Example: --filter _MY_EXTENSION_HELLO,ShowConsoleMsg
 
 local lines = {}
 for name in (os.getenv("REAPER_TEST_FILTER") or ""):gmatch("[^,]+") do
