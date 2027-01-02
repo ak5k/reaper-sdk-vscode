@@ -85,7 +85,7 @@ GitHub Actions builds the plug-in for these systems. The binaries need no extra 
 | Windows | x64, x86 | XP; the Visual C++ runtime is inside the DLL |
 | Windows | ARM64EC | 11 |
 | macOS | arm64 | 11.0 |
-| macOS | x86_64, i386 | 10.9 |
+| macOS | x86_64, i386 | 10.13, possibly older ones from 10.7 on |
 | Linux | x86_64, i686, armv7l, aarch64 | Ubuntu 18.04 or another with glibc 2.27 |
 
 A build on your own computer runs only on newer systems. [common/docs/old-systems.md](common/docs/old-systems.md) tells what code for old systems has to avoid, and how to test on them.

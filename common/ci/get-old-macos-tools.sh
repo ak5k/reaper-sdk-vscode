@@ -1,13 +1,13 @@
 #!/bin/bash
-# Gets what a build for Intel Macs from macOS 10.9 on needs, besides a current Xcode: the macOS 10.9 SDK, and the linker
-# ld64, since Xcode 27 can't link i386 any more. Runs on a Mac, and does nothing when the folder has both already.
+# Gets what a build for Intel Macs from macOS 10.7 on needs, besides a current Xcode: the macOS 10.7 SDK, and the linker
+# ld64, since Xcode 27 can't link for i386 or macOS 10.7. Runs on a Mac, and does nothing when the folder has both already.
 #
 #   common/ci/get-old-macos-tools.sh <folder>
 #   export OLD_MACOS_TOOLS=<folder>   # for cmake/macos-intel.cmake
 set -euo pipefail
 
-sdk_url=https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.9.sdk.tar.xz
-sdk_sha256=fcf88ce8ff0dd3248b97f4eb81c7909f2cc786725de277f4d05a2b935cc49de0
+sdk_url=https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.7.sdk.tar.xz
+sdk_sha256=e5cf1c4026fa2b538201268d1b057854eb6e47676ff31a336d19b981c6fd4d2a
 linker_url=https://github.com/tpoechtrager/cctools-port # Apple's own source, made to build outside Apple
 linker_commit=0c93f85c942c8fa8ca52c41fbdd96a04634036af
 linker="ld-lto-$linker_commit"
@@ -22,11 +22,16 @@ temporary="$(mktemp -d)"
 trap 'rm -rf "$temporary"' EXIT
 
 # Each part gets its final name only when it is complete.
-if [ ! -d MacOSX10.9.sdk ]; then
+if [ ! -d MacOSX10.7.sdk ]; then
     curl -fsSL -o "$temporary/sdk.tar.xz" "$sdk_url"
     echo "$sdk_sha256  $temporary/sdk.tar.xz" | shasum -a 256 -c -
     tar -xf "$temporary/sdk.tar.xz" -C "$temporary"
-    mv "$temporary/MacOSX10.9.sdk" .
+    # Today's Clang rejects a macro in this header, which swaps the bytes of a number.
+    header="$temporary/MacOSX10.7.sdk/System/Library/Frameworks/Security.framework/Headers/SecKeychain.h"
+    chmod u+w "$(dirname "$header")" "$header"
+    LC_ALL=C sed -i '' 's/((x >> 24) .* << 24)/__builtin_bswap32(x)/' "$header" # which isn't UTF-8
+    LC_ALL=C grep -q '__builtin_bswap32(x)' "$header"
+    mv "$temporary/MacOSX10.7.sdk" .
 fi
 
 if [ ! -x "$linker" ]; then
@@ -46,4 +51,4 @@ if [ ! -x "$linker" ]; then
     mv "$temporary/build/ld64/src/ld/ld" "$linker"
 fi
 ln -sf "$linker" ld
-echo "$PWD has the macOS 10.9 SDK and $(./ld -v 2>&1 | head -1 | sed 's/.*PROJECT://')"
+echo "$PWD has the macOS 10.7 SDK and $(./ld -v 2>&1 | head -1 | sed 's/.*PROJECT://')"

@@ -94,19 +94,19 @@ jobs:
             os: windows-latest
             arch: arm64ec
             cmake_args: -A ARM64EC
-          # For macOS 10.9 and newer, with the SDK and the linker of common/ci/get-old-macos-tools.sh.
+          # For macOS 10.7 and newer, with the SDK and the linker of common/ci/get-old-macos-tools.sh.
           - name: macos-x86_64
             os: macos-latest
             arch: x86_64
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64
             toolchain: macos-intel
-            macos: '10.9'
+            macos: '10.7'
           - name: macos-i386
             os: macos-latest
             arch: i386
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=i386
             toolchain: macos-intel
-            macos: '10.9'
+            macos: '10.7'
           # Xcode 27 supports only macOS 12 and newer.
           - name: macos-arm64
             os: macos-26

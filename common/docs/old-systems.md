@@ -6,7 +6,7 @@ Extensions that are built with this run on nearly all systems that REAPER or Rea
 | --- | --- | --- | --- |
 | Windows x86, x64 | XP SP3, XP x64 SP2 | compiler 14.16 of Visual Studio 2017, and the Windows SDK 7.1A | newer compilers use functions that XP lacks |
 | Windows arm64ec | 11 | newest Visual Studio | |
-| macOS x86_64, i386 | 10.9 | newest Xcode, with the macOS 10.9 SDK, and for i386 with the linker ld64 | Xcode 27 can't link i386, but still compiles for it |
+| macOS x86_64, i386 | 10.13, possibly older ones from 10.7 on | newest Xcode, with the macOS 10.7 SDK and the linker ld64 | Xcode 27 can't link for i386 or macOS 10.7, but still compiles for them |
 | macOS arm64 | 11.0 | Xcode 26 | Xcode 27 supports only macOS 12 and newer |
 | Linux, 4 architectures | Ubuntu 18.04 (glibc 2.27) | GCC of Ubuntu 20.04, in a container, with the system libraries of 18.04 | the C++ library of a newer compiler needs a newer system |
 
@@ -56,7 +56,7 @@ An extension with JUCE can't follow: JUCE needs Windows 10 1607 and macOS 10.11.
 - **Don't rely on infinity or NaN**: compare with a finite limit instead of calling `isfinite` or `isnan`. The preset `asan` also finds divisions by zero.
 - **Use a static in a function first on the main thread** when other threads use it, too. The XP build has `/Zc:threadSafeInit-`, since XP doesn't set up the thread-local data for safe statics in a DLL that is loaded later. This includes statics in libraries.
 - **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and some not even on Windows 7.
-- **A function that macOS 10.9 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time.
+- **A function that macOS 10.7 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time.
 - **The CI checks that a Linux plug-in needs nothing newer than Ubuntu 18.04**, and names the function otherwise. Avoid it, or add it to [old_linux.cpp](../src/old_linux.cpp) when it is a template of the C++ library.
 
 ## Test on them
@@ -75,7 +75,7 @@ common/reaper-tests/old-systems/run-in-xp.sh xp.qcow2 reaper-x86 reaper_my_exten
 - For an extension without tests of its own, use [smoke_test.lua](../reaper-tests/smoke_test.lua), which checks that its actions or functions exist.
 - A disk from QEMU stops in Hyper-V with the blue screen `0x7B`, until the registry of XP knows the disk controller `pci#ven_8086&dev_7111`.
 
-macOS 10.13 is the oldest that [OSX-KVM](https://github.com/kholia/OSX-KVM) installs, and i386 programs run only up to 10.14. Apple's licence allows macOS in a virtual machine only on Apple hardware.
+The plug-ins for Intel Macs are built for macOS 10.7, but nobody has run them on a version before 10.13. That is the oldest that [OSX-KVM](https://github.com/kholia/OSX-KVM) installs, and i386 programs run only up to 10.14. Apple's licence allows macOS in a virtual machine only on Apple hardware.
 
 - It needs an older USB controller, `-device usb-ehci`, and the network card `e1000-82545em`.
 - Its installer doesn't reach Apple's server by itself. Set the address in its Terminal first:
