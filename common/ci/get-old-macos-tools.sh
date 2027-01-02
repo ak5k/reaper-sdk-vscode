@@ -10,6 +10,7 @@ sdk_url=https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.
 sdk_sha256=fcf88ce8ff0dd3248b97f4eb81c7909f2cc786725de277f4d05a2b935cc49de0
 linker_url=https://github.com/tpoechtrager/cctools-port # Apple's own source, made to build outside Apple
 linker_commit=0c93f85c942c8fa8ca52c41fbdd96a04634036af
+linker="ld-lto-$linker_commit"
 
 [ $# -eq 1 ] || {
     echo "usage: get-old-macos-tools.sh <folder>" >&2
@@ -28,7 +29,7 @@ if [ ! -d MacOSX10.9.sdk ]; then
     mv "$temporary/MacOSX10.9.sdk" .
 fi
 
-if [ ! -x "ld-$linker_commit" ]; then
+if [ ! -x "$linker" ]; then
     git init -q "$temporary/source"
     git -C "$temporary/source" fetch -q --depth 1 "$linker_url" "$linker_commit"
     git -C "$temporary/source" checkout -q FETCH_HEAD
@@ -36,12 +37,13 @@ if [ ! -x "ld-$linker_commit" ]; then
     (
         cd "$temporary/build"
         "$temporary/source/cctools/configure" --target=i386-apple-darwin13 CC=clang CXX=clang++
-        make -j "$(sysctl -n hw.ncpu)"
+        # Link-time optimization, for which Apple's compiler names the libLTO of Xcode to the linker.
+        make LTO_DEF=-DLTO_SUPPORT -j "$(sysctl -n hw.ncpu)"
     ) >"$temporary/log.txt" 2>&1 || {
         tail -30 "$temporary/log.txt" >&2
         exit 1
     }
-    mv "$temporary/build/ld64/src/ld/ld" "ld-$linker_commit"
+    mv "$temporary/build/ld64/src/ld/ld" "$linker"
 fi
-ln -sf "ld-$linker_commit" ld
+ln -sf "$linker" ld
 echo "$PWD has the macOS 10.9 SDK and $(./ld -v 2>&1 | head -1 | sed 's/.*PROJECT://')"

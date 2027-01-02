@@ -34,8 +34,6 @@ cmake -B build/i386 -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_OSX_A
 cmake --build build/i386 --parallel
 ```
 
-The i386 build has no link-time optimization, since the linker is built without it.
-
 For Linux, [get-old-linux-libs.sh](../ci/get-old-linux-libs.sh) downloads the system libraries of Ubuntu 18.04. Use them in Ubuntu 20.04, such as in a container, with its `g++` and the latest CMake:
 
 ```sh
@@ -95,17 +93,3 @@ docker run --rm -v "$PWD:/plugin:ro" -v /opt/REAPER:/opt/REAPER:ro -w /plugin ub
   apt-get update && apt-get install -y --no-install-recommends xvfb xauth procps libgtk-3-0 libasound2 libstdc++6
   ./run-reaper-tests.sh build/linux-old/reaper_my_extension-x86_64.so'
 ```
-
-## Tested so far
-
-On 2 January 2027, seven extensions that are built with this ran in REAPER 7.86:
-
-| System | Result |
-| --- | --- |
-| Windows XP SP3 (x86), XP x64 SP2 | All load, and REAPER quits. One passes its own tests, and also works over a network, with the firewall of XP off. One ran only on x86. |
-| macOS 10.13 (i386, x86_64) | All load. One passes its own tests. Clicks that need a permission of macOS are not tested. |
-| Ubuntu 18.04 and 26.04 (x86_64) | All load. One passes its own tests. The i686 files of three load without REAPER. |
-
-In Hyper-V, XP sent to programs on the host over the network, but didn't answer them. The cause is unknown; the same disk works in QEMU.
-
-Not run: Linux on ARM, macOS 10.9 to 10.12, macOS 11 on arm64, and Windows Vista to 8.1.
