@@ -51,7 +51,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # The Linux plugins run on this Ubuntu version and newer.
+    # An old compiler, whose C++ library needs nothing newer than the libraries of common/ci/get-old-linux-libs.sh.
     container: ${{ matrix.container }}
     strategy:
       fail-fast: false
@@ -167,6 +167,13 @@ jobs:
             git -C common log -1 --format='reaper-common commit: %H'
           fi
 
+      - name: Get the libraries of Ubuntu 18.04
+        if: matrix.container
+        run: |
+          set -euo pipefail
+          common/ci/get-old-linux-libs.sh "$ARCH" /opt/old-linux-libs
+          echo "OLD_LINUX_LIBS=/opt/old-linux-libs" >> "$GITHUB_ENV"
+
       # Not cached, since the download takes only some seconds.
       - name: Get the tools for Windows XP
         if: matrix.toolchain == 'windows-xp'
@@ -222,6 +229,21 @@ jobs:
             echo "::error::The plugin contains AVX instructions, which crash REAPER on older CPUs."
             exit 1
           fi
+
+      - name: Check that the plugin runs on Ubuntu 18.04
+        if: matrix.container
+        run: |
+          set -euo pipefail
+          needs="$(readelf -W --version-info build/reaper_*.so | grep -oE '(GLIBC|GLIBCXX|CXXABI)_[0-9.]+' | sort -uV)"
+          echo "$needs"
+          for oldest in GLIBC_2.27 GLIBCXX_3.4.25 CXXABI_1.3.11; do
+            newest="$(printf '%s\n' "$needs" "$oldest" | grep "^${oldest%_*}_" | sort -V | tail -1)"
+            if [ "$newest" != "$oldest" ]; then
+              echo "::error::The plugin needs $newest, and Ubuntu 18.04 has only $oldest."
+              readelf -W --dyn-syms build/reaper_*.so | grep -F "@$newest"
+              exit 1
+            fi
+          done
 
       - name: Check that the plugin runs without the Visual C++ runtime
         if: runner.os == 'Windows'

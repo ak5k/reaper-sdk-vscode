@@ -8,9 +8,9 @@ The extensions run on nearly all systems that REAPER or ReaPack supports. Only t
 | Windows arm64ec | 11 | newest Visual Studio | |
 | macOS x86_64, i386 | 10.9 | newest Xcode, with the macOS 10.9 SDK, and for i386 with the linker ld64 | Xcode 27 can't link i386, but still compiles for it |
 | macOS arm64 | 11.0 | Xcode 26 | Xcode 27 supports only macOS 12 and newer |
-| Linux, 4 architectures | Ubuntu 20.04 (glibc 2.31) | its own GCC, in a container | a plug-in needs the glibc of its build or newer |
+| Linux, 4 architectures | Ubuntu 18.04 (glibc 2.27) | GCC of Ubuntu 20.04, in a container, with the system libraries of 18.04 | the C++ library of a newer compiler needs a newer system |
 
-The builds for Windows XP and the Intel Macs need no old runner and no installer: a script gets what they need in fixed versions, and a toolchain file for CMake uses it. Both also work on your own computer.
+The builds for these old systems need no old runner and no installer: a script gets what they need in fixed versions, and CMake uses it. They also work on your own computer.
 
 For Windows XP, [get-xp-tools.py](../ci/get-xp-tools.py) downloads the compiler, libraries and SDK from Microsoft; the licence terms of the Visual Studio Build Tools apply. In Git Bash, with Ninja:
 
@@ -36,16 +36,30 @@ cmake --build build/i386 --parallel
 
 The i386 build has no link-time optimization, since the linker is built without it.
 
+For Linux, [get-old-linux-libs.sh](../ci/get-old-linux-libs.sh) downloads the system libraries of Ubuntu 18.04. Use them in Ubuntu 20.04, such as in a container, with its `g++` and the latest CMake:
+
+```sh
+common/ci/get-old-linux-libs.sh x86_64 ~/old-linux-libs
+export OLD_LINUX_LIBS=~/old-linux-libs
+cmake -B build/linux-old -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF "-DCMAKE_INSTALL_PREFIX=$PWD/build/linux-old/install"
+cmake --build build/linux-old --parallel
+```
+
+- The compiler of Ubuntu 18.04 itself doesn't build SWELL, and GitHub's own steps don't run in its container.
+- The linker takes each function from the first library that has it, so the old ones come first. Otherwise, `pow`, `exp` and `log` need glibc 2.29, and `fcntl` in a 32-bit plug-in needs 2.28.
+- The C++ library stays that of the user's system. [old_linux.cpp](../src/old_linux.cpp) holds the one function that 18.04 lacks.
+
 An extension with JUCE can't follow: JUCE needs Windows 10 1607 and macOS 10.11.
 
 ## Write code for them
 
-- **Use C++17 without compiler extensions**, also in headers.
+- **Use C++17 without compiler extensions**, also in headers. The compiler for Windows XP supports nothing newer in full.
 - **Don't use `std::filesystem` in a plug-in**: macOS has it since 10.15. For a UTF-8 path, use `fopenUTF8` from `WDL/win32_utf8.h`, which is plain `fopen` outside Windows. On Windows, build `win32_utf8.c`, too. Tests can use it, since they are not released.
 - **Don't rely on infinity or NaN**: compare with a finite limit instead of calling `isfinite` or `isnan`. The preset `asan` also finds divisions by zero.
 - **Use a static in a function first on the main thread** when other threads use it, too. The XP build has `/Zc:threadSafeInit-`, since XP doesn't set up the thread-local data for safe statics in a DLL that is loaded later. This includes statics in libraries.
 - **Don't call a Windows function that is newer than XP.** The CI finds it with [check-xp-imports.py](../ci/check-xp-imports.py). The Windows SDK for XP also lacks newer constants, such as `MOUSEEVENTF_HWHEEL` and `WM_MOUSEHWHEEL`: define those yourself, and expect XP to ignore them. The newest compilers add such functions by themselves, so their builds don't load on XP, and the one of ReaBlink not even on Windows 7.
 - **A function that macOS 10.9 lacks is a linker error**, since the build links with the libraries of its SDK. Look up a newer one with `dlsym` at run time, as ReaKlik does for a permission.
+- **The CI checks that a Linux plug-in needs nothing newer than Ubuntu 18.04**, and names the function otherwise. Avoid it, or add it to [old_linux.cpp](../src/old_linux.cpp) when it is a template of the C++ library.
 
 ## Test on them
 
@@ -74,6 +88,14 @@ macOS 10.13 is the oldest that [OSX-KVM](https://github.com/kholia/OSX-KVM) inst
 
 - Then run [run-reaper-tests.sh](../reaper-tests/run-reaper-tests.sh) in it over SSH, with `REAPER_DIR` for the REAPER of the architecture.
 
+Ubuntu 18.04 runs in a container, with the REAPER of your computer:
+
+```sh
+docker run --rm -v "$PWD:/plugin:ro" -v /opt/REAPER:/opt/REAPER:ro -w /plugin ubuntu:18.04 bash -c '
+  apt-get update && apt-get install -y --no-install-recommends xvfb xauth procps libgtk-3-0 libasound2 libstdc++6
+  ./run-reaper-tests.sh build/linux-old/reaper_reablink-x86_64.so'
+```
+
 ## Tested so far
 
 On 2 January 2027, with REAPER 7.86:
@@ -88,5 +110,6 @@ On 2 January 2027, with REAPER 7.86:
 
 - ReaBlink on XP x86 and LinkHut on Linux find each other over a network, and follow each other's tempo. XP's firewall was off.
 - In Hyper-V, that XP sent to Link programs on the host but didn't answer them. The cause is unknown; the same disk works in QEMU.
+- On Ubuntu 18.04 and 26.04, ReaBlink passes its own tests, and ReaMCULive and ReaChordSlop load in REAPER. The i686 files of the three load there without REAPER. The others needed nothing newer than 18.04 before, and load there, too.
 
-Not run: macOS 10.9 to 10.12, macOS 11 on arm64, and Windows Vista to 8.1.
+Not run: Linux on ARM, macOS 10.9 to 10.12, macOS 11 on arm64, and Windows Vista to 8.1.
