@@ -36,6 +36,7 @@ target_include_directories(
     ${PROJECT_NAME}_lib
     PUBLIC
         "${CMAKE_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_LIST_DIR}/../src"
         "${CMAKE_BINARY_DIR}/generated"
 )
 if(IS_DIRECTORY "${CMAKE_SOURCE_DIR}/third_party")

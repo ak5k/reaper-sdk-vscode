@@ -66,10 +66,6 @@ CMake comes from `pipx` because Ubuntu 24.04 and older have one that is too old;
 - `main.cpp` imports the REAPER API functions that the plug-in uses. The build finds them in the sources, so there is no list to maintain.
 - `*_test.cpp` are the unit tests. They run the plug-in in a fake REAPER, `src/testing/fake_reaper.cpp`, which needs the functions that you add, too.
 
-### `third_party/`
-
-- Code from other projects, under its own license
-
 ## First steps
 
 - Build with `CMake: Build` or `F7`. The plugin is installed to your REAPER `UserPlugins` folder automatically after each build. Quit REAPER before you build again: Windows doesn't let a build replace a plug-in that is in use.

@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #include <reaper_plugin_functions.h>
-#include <reascript_vararg.hpp>
+#include <reascript_vararg.h>
 
 // Prefix of the exported functions: reaper.MYAPI_GetVersion() in Lua
 #define API_ID         MYAPI
@@ -142,14 +142,14 @@ struct Registration
 
 // API_ is for other plug-ins, APIvararg_ for ReaScript, and APIdef_ describes the function.
 static const Registration REGISTRATIONS[] = {
-    {                                      "toggleaction",                                    (void*)GetToggleState},
-    {                                      "hookcommand2",                                          (void*)OnAction},
-    {      "API_" API_NAME("ReaScriptAPIFunctionExample"),                       (void*)ReaScriptAPIFunctionExample},
-    {   "APIdef_" API_NAME("ReaScriptAPIFunctionExample"),                                (void*)EXAMPLE_DEFINITION},
-    {"APIvararg_" API_NAME("ReaScriptAPIFunctionExample"), (void*)&InvokeReaScriptAPI<&ReaScriptAPIFunctionExample>},
-    {                       "API_" API_NAME("GetVersion"),                                        (void*)GetVersion},
-    {                    "APIdef_" API_NAME("GetVersion"),                            (void*)GET_VERSION_DEFINITION},
-    {                 "APIvararg_" API_NAME("GetVersion"),                  (void*)&InvokeReaScriptAPI<&GetVersion>},
+    {                                      "toggleaction",                                 (void*)GetToggleState},
+    {                                      "hookcommand2",                                       (void*)OnAction},
+    {      "API_" API_NAME("ReaScriptAPIFunctionExample"),                    (void*)ReaScriptAPIFunctionExample},
+    {   "APIdef_" API_NAME("ReaScriptAPIFunctionExample"),                             (void*)EXAMPLE_DEFINITION},
+    {"APIvararg_" API_NAME("ReaScriptAPIFunctionExample"), (void*)&ReaScript::Call<&ReaScriptAPIFunctionExample>},
+    {                       "API_" API_NAME("GetVersion"),                                     (void*)GetVersion},
+    {                    "APIdef_" API_NAME("GetVersion"),                         (void*)GET_VERSION_DEFINITION},
+    {                 "APIvararg_" API_NAME("GetVersion"),                  (void*)&ReaScript::Call<&GetVersion>},
 };
 
 // Called on load.

@@ -20,6 +20,7 @@ file(
     CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/src/*_test.cpp"
     "${CMAKE_SOURCE_DIR}/src/testing/*.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../src/*_test.cpp"
 )
 add_executable(${PROJECT_NAME}_tests ${_test_sources})
 if(NOT TESTS_WITHOUT_MAIN)

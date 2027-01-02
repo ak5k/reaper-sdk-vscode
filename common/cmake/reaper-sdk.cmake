@@ -69,6 +69,7 @@ file(
     "${CMAKE_SOURCE_DIR}/src/*.hpp"
     "${CMAKE_SOURCE_DIR}/third_party/*.h"
     "${CMAKE_SOURCE_DIR}/third_party/*.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../src/*.h"
 )
 list(FILTER _reaper_api_users EXCLUDE REGEX "_(test|bench)\\.cpp$|/testing/")
 set(_reaper_sdk_header "${reaper-sdk_SOURCE_DIR}/sdk/reaper_plugin_functions.h")

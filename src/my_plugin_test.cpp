@@ -5,7 +5,7 @@
 
 typedef void (*GetVersionFunction)(int*, int*, int*, int*, char*, int, char*, int);
 typedef int (*ExampleFunction)(int, bool, double, const char*, int, const int*, double*, char*, int);
-typedef const void* (*VarargFunction)(void** arguments, int count);
+typedef void* (*VarargFunction)(void** arguments, int count);
 
 class MyPluginTest : public testing::Test
 {
