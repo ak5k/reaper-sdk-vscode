@@ -28,8 +28,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # Visual C++ runtime. Applies only to targets created after this line.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-# The toolset v141_xp of Visual Studio builds for Windows XP.
-if(CMAKE_GENERATOR_TOOLSET MATCHES "_xp$")
+# Set by windows-xp.cmake
+if(WINDOWS_XP)
     add_compile_definitions(
         _WIN32_WINNT=0x0501
         WINVER=0x0501

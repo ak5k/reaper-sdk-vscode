@@ -1,0 +1,198 @@
+[
+  {
+    "package": "Microsoft.VisualC.14.16.CRT.Headers",
+    "version": "14.16.27045",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.CRT.Headers.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bac0afd7-cc9e-4182-8a83-9898fa20e092/87bbe41e09a2f83711e72696f49681429327eb7a4b90618c35667a6ba2e2880e/Microsoft.VisualC.14.16.CRT.Headers.vsix",
+        "sha256": "87bbe41e09a2f83711e72696f49681429327eb7a4b90618c35667a6ba2e2880e"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.CRT.x86.Desktop",
+    "version": "14.16.27045",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.CRT.x86.Desktop.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bac0afd7-cc9e-4182-8a83-9898fa20e092/3d381a29bcc4fd434693b4954fc002a356deb3175f7a610fa2546eca24cd27e5/Microsoft.VisualC.14.16.CRT.x86.Desktop.vsix",
+        "sha256": "3d381a29bcc4fd434693b4954fc002a356deb3175f7a610fa2546eca24cd27e5"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.CRT.x64.Desktop",
+    "version": "14.16.27045",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.CRT.x64.Desktop.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bac0afd7-cc9e-4182-8a83-9898fa20e092/8728f21ae09940f1f4b4ee47b4a596be2509e2a47d2f0c83bbec0ea37d69644b/Microsoft.VisualC.14.16.CRT.x64.Desktop.vsix",
+        "sha256": "8728f21ae09940f1f4b4ee47b4a596be2509e2a47d2f0c83bbec0ea37d69644b"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.CRT.x64.Store",
+    "version": "14.16.27045",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.CRT.x64.Store.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bac0afd7-cc9e-4182-8a83-9898fa20e092/9f8e3369afae019e956119c1f94d08e7dea82fcafd575c25b805bd8244b884dc/Microsoft.VisualC.14.16.CRT.x64.Store.vsix",
+        "sha256": "9f8e3369afae019e956119c1f94d08e7dea82fcafd575c25b805bd8244b884dc"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.CRT.x86.Store",
+    "version": "14.16.27045",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.CRT.x86.Store.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/bac0afd7-cc9e-4182-8a83-9898fa20e092/4f7d0af67cc96096bf732835010a9a5b4b47cc807f43ff762e9ff2f827753685/Microsoft.VisualC.14.16.CRT.x86.Store.vsix",
+        "sha256": "4f7d0af67cc96096bf732835010a9a5b4b47cc807f43ff762e9ff2f827753685"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX86",
+    "version": "14.16.27054",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX86.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/19fc1a72-65f6-4a52-b880-318fc7bb317b/87327c63a3059bd75cec7ba60d56961bfa5d586c44160854d21343b08cc327de/Microsoft.VisualC.14.16.Tools.HostX64.TargetX86.vsix",
+        "sha256": "87327c63a3059bd75cec7ba60d56961bfa5d586c44160854d21343b08cc327de"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX86.Resources",
+    "version": "14.16.27054",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX86.Resources.enu.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/19fc1a72-65f6-4a52-b880-318fc7bb317b/8fead8331bb5778cf5234e3461f6148ed01e953d30095f35a431a3f96fa15643/Microsoft.VisualC.14.16.Tools.HostX64.TargetX86.Resources.enu.vsix",
+        "sha256": "8fead8331bb5778cf5234e3461f6148ed01e953d30095f35a431a3f96fa15643"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX64",
+    "version": "14.16.27054",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX64.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/19fc1a72-65f6-4a52-b880-318fc7bb317b/b244113fcaaf2ebd1538b744c729d2b653f8750a9c03a45c73797c4f57f3f8c6/Microsoft.VisualC.14.16.Tools.HostX64.TargetX64.vsix",
+        "sha256": "b244113fcaaf2ebd1538b744c729d2b653f8750a9c03a45c73797c4f57f3f8c6"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX64.Resources",
+    "version": "14.16.27054",
+    "files": [
+      {
+        "name": "Microsoft.VisualC.14.16.Tools.HostX64.TargetX64.Resources.enu.vsix",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/19fc1a72-65f6-4a52-b880-318fc7bb317b/f38d14fa017604443cdc4848d69f629ede61c430f2462b0bd887fc55e6659df5/Microsoft.VisualC.14.16.Tools.HostX64.TargetX64.Resources.enu.vsix",
+        "sha256": "f38d14fa017604443cdc4848d69f629ede61c430f2462b0bd887fc55e6659df5"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.Windows.XPSupport.Msi",
+    "version": "11.0.51106.2",
+    "files": [
+      {
+        "name": "Win_XPSupport.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/16058eb2-991e-4a6e-8588-f6ce31a69bf5/7aa88c7d872c6d8ad00fcc81c53d5103/win_xpsupport.msi",
+        "sha256": "00b4d7e2c384d57fef6264336eabc4d93c5523c1ce7987207263b3e85cc03932"
+      },
+      {
+        "name": "cab1.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/16058eb2-991e-4a6e-8588-f6ce31a69bf5/12932fc2e6c5c109821dc80ffe16639f/cab1.cab",
+        "sha256": "b27cd4cf11b7a95fbaac604d5524f1adf5e6ebd65f1aa3c125e2bc38dd2a74da"
+      },
+      {
+        "name": "cab2.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/99c77055-8027-4e25-a215-082ad23689e5/54407c255e5ad02b0472ec889a12a198/cab2.cab",
+        "sha256": "d5d7c33e1c55a0dfe36c530cdad670a73f507b7b60b5c83c45af4c1b4c91241f"
+      },
+      {
+        "name": "cab3.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/99c77055-8027-4e25-a215-082ad23689e5/dd4a91259ca9b7626703e788beb8e9c3/cab3.cab",
+        "sha256": "4e8f8e8af4b012bb530668dd55837b217f3c8011c9d6cbec13e18ada0418ae37"
+      },
+      {
+        "name": "cab4.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/e98d1ad5-53a6-4a91-a613-3ecc4c2d17be/0d6e2a4785681b1771e20bf041d37fbf/cab4.cab",
+        "sha256": "cd167d5bb21d01e2fad461180aa9d756d1ba2e4e690552d51a54978bff217599"
+      }
+    ]
+  },
+  {
+    "package": "Microsoft.Windows.UniversalCRT.HeadersLibsSources.Msi",
+    "version": "10.0.26624.1",
+    "files": [
+      {
+        "name": "Universal CRT Headers Libraries and Sources-x86_en-us.msi",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/fb762014-2a36-4840-8a24-7ff61d1ee019/975874342d151b32b3f4e0eac90db7c8/universal%20crt%20headers%20libraries%20and%20sources-x86_en-us.msi",
+        "sha256": "54448641eef058318b540188245a62982f97ccc462c0c1c1cf3c6d771e26f214"
+      },
+      {
+        "name": "16ab2ea2187acffa6435e334796c8c89.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/8c0441e7-98ee-40ae-9a5a-127bcd5f4c52/a4e7a0a15baf966e92c612347f058e7d/16ab2ea2187acffa6435e334796c8c89.cab",
+        "sha256": "fd8099addd4b177bc38e1c25ead2f1237a3b92979c2b7083eb756c7ff4549f83"
+      },
+      {
+        "name": "2868a02217691d527e42fe0520627bfa.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/8c0441e7-98ee-40ae-9a5a-127bcd5f4c52/0c73cc42594f36fcb900543d5ae1c5d4/2868a02217691d527e42fe0520627bfa.cab",
+        "sha256": "351c9fb52417528084206c13fde01992031e2a79fbbe94e808963ed6470610af"
+      },
+      {
+        "name": "6ee7bbee8435130a869cf971694fd9e2.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/fa0c8bc3-bd08-4c37-a465-4d6b8c951bf6/65b6615dbccc5ab984a6602bccc2fddf/6ee7bbee8435130a869cf971694fd9e2.cab",
+        "sha256": "96d28a324939c9a6bbceb3acfa1061525a0e63ad95ae286a5778ed3e8ae366fa"
+      },
+      {
+        "name": "78fa3c824c2c48bd4a49ab5969adaaf7.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/7d9e4bde-cfb6-4a65-9cf1-8c013670a545/c83ab50003c24faecb1712c036583913/78fa3c824c2c48bd4a49ab5969adaaf7.cab",
+        "sha256": "f4737a26feb8b380788379b2a7710ad306bfb1bf13f5177361f2a0b29dc25737"
+      },
+      {
+        "name": "7afc7b670accd8e3cc94cfffd516f5cb.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/4a925113-4714-47d1-8e22-1d149bb57d9f/f0aa309e7ce05004accdc494ea5be759/7afc7b670accd8e3cc94cfffd516f5cb.cab",
+        "sha256": "495312c864a202eb3301cc63e919f5e83d14c8cde07bf9ebf8054332fa9c7c25"
+      },
+      {
+        "name": "80dcdb79b8a5960a384abe5a217a7e3a.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/7d9e4bde-cfb6-4a65-9cf1-8c013670a545/bb8935c38f52f40c6ff4499e5ce22636/80dcdb79b8a5960a384abe5a217a7e3a.cab",
+        "sha256": "37af50386bf3b5afc2f4117af9988c0bec85e65ae5a9c3a6f0e83eda3a1cd168"
+      },
+      {
+        "name": "96076045170fe5db6d5dcf14b6f6688e.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/8c0441e7-98ee-40ae-9a5a-127bcd5f4c52/c01c850a877e91acdac97a613c6ba339/96076045170fe5db6d5dcf14b6f6688e.cab",
+        "sha256": "a8ec9e2ff216856ad9fdcd6516092c08f33adefbfdc696113f6f31552e7cf138"
+      },
+      {
+        "name": "a1e2a83aa8a71c48c742eeaff6e71928.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/7d9e4bde-cfb6-4a65-9cf1-8c013670a545/c1b2fdd6a1d50f343b8ed11484250233/a1e2a83aa8a71c48c742eeaff6e71928.cab",
+        "sha256": "c777aea86b4126c90b7ae9017a2bf753f57b9dd450761db7d312d5bd8f5874fa"
+      },
+      {
+        "name": "b2f03f34ff83ec013b9e45c7cd8e8a73.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/4a925113-4714-47d1-8e22-1d149bb57d9f/6d97f0ae0c61820e66c6ac988de5f096/b2f03f34ff83ec013b9e45c7cd8e8a73.cab",
+        "sha256": "d0edd2447f7314f283f61b3db56eb65e01ca2b6f24bd4be52aaa285466fbc1ff"
+      },
+      {
+        "name": "beb5360d2daaa3167dea7ad16c28f996.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/4a925113-4714-47d1-8e22-1d149bb57d9f/8ab6a768c40050b35631171e8506e5e2/beb5360d2daaa3167dea7ad16c28f996.cab",
+        "sha256": "3120fb967c9bd33edf5e44370a52708f27c1e249e39bad07f9cb745d094de7fb"
+      },
+      {
+        "name": "f9ff50431335056fb4fbac05b8268204.cab",
+        "url": "https://download.visualstudio.microsoft.com/download/pr/7d9e4bde-cfb6-4a65-9cf1-8c013670a545/e30af4713083de082115ef655cc31621/f9ff50431335056fb4fbac05b8268204.cab",
+        "sha256": "212c2e08ca3aafb8111f780de5b97d5d921b7e0c4346f1455434907c263eb414"
+      }
+    ]
+  }
+]

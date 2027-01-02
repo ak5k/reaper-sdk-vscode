@@ -79,28 +79,30 @@ jobs:
             os: ubuntu-26.04-arm
             container: ubuntu:20.04
             arch: aarch64
-          # For Windows XP and newer. Visual Studio 2026 doesn't have this toolset.
+          # For Windows XP and newer, with the compiler of common/ci/get-xp-tools.py.
           - name: windows-x64
-            os: windows-2022
+            os: windows-latest
             arch: x64
-            cmake_args: -A x64 -T v141_xp
+            cmake_args: -G "Ninja Multi-Config" -DCMAKE_SYSTEM_PROCESSOR=x64
+            toolchain: windows-xp
           - name: windows-x86
-            os: windows-2022
+            os: windows-latest
             arch: x86
-            cmake_args: -A Win32 -T v141_xp
+            cmake_args: -G "Ninja Multi-Config" -DCMAKE_SYSTEM_PROCESSOR=x86
+            toolchain: windows-xp
           - name: windows-arm64ec
             os: windows-latest
             arch: arm64ec
             cmake_args: -A ARM64EC
-          # For macOS 10.9 and newer. Xcode 27 can't link i386.
+          # For macOS 10.9 and newer, with the SDK and the linker of common/ci/get-old-macos-tools.sh.
           - name: macos-x86_64
-            os: macos-15
+            os: macos-latest
             arch: x86_64
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64
             toolchain: macos-intel
             macos: '10.9'
           - name: macos-i386
-            os: macos-15
+            os: macos-latest
             arch: i386
             cmake_args: -DCMAKE_OSX_ARCHITECTURES=i386
             toolchain: macos-intel
@@ -165,30 +167,28 @@ jobs:
             git -C common log -1 --format='reaper-common commit: %H'
           fi
 
-      - name: Install the toolset for Windows XP, and CMake
-        if: endsWith(matrix.cmake_args, '_xp')
-        shell: pwsh
+      # Not cached, since the download takes only some seconds.
+      - name: Get the tools for Windows XP
+        if: matrix.toolchain == 'windows-xp'
         run: |
-          $installer = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer"
-          $studio = & "$installer/vswhere.exe" -latest -property installationPath
-          $arguments = 'modify', '--installPath', "`"$studio`"", '--quiet', '--norestart', '--nocache',
-              '--add', 'Microsoft.VisualStudio.Component.VC.v141.x86.x64',
-              '--add', 'Microsoft.VisualStudio.Component.WinXP'
-          $setup = Start-Process "$installer/setup.exe" $arguments -Wait -PassThru
-          if ($setup.ExitCode -notin 0, 3010) { throw "The installer ended with code $($setup.ExitCode)." }
-          # The CMake of this runner is too old.
-          pipx install cmake
-          pipx environment --value PIPX_BIN_DIR >> $env:GITHUB_PATH
+          set -euo pipefail
+          command -v ninja || choco install ninja --yes --no-progress
+          python common/ci/get-xp-tools.py "$RUNNER_TEMP/xp-tools"
+          echo "XP_TOOLS=$RUNNER_TEMP/xp-tools" >> "$GITHUB_ENV"
 
-      - name: Get the macOS 10.9 SDK
+      - name: Cache the tools for old macOS versions
+        if: matrix.toolchain == 'macos-intel'
+        uses: actions/cache@v6
+        with:
+          path: ~/old-macos-tools
+          key: old-macos-tools-${{ runner.arch }}-${{ hashFiles('common/ci/get-old-macos-tools.sh') }}
+
+      - name: Get the tools for old macOS versions
         if: matrix.toolchain == 'macos-intel'
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
-          curl -fsSLO https://github.com/phracker/MacOSX-SDKs/releases/download/11.3/MacOSX10.9.sdk.tar.xz
-          echo 'fcf88ce8ff0dd3248b97f4eb81c7909f2cc786725de277f4d05a2b935cc49de0  MacOSX10.9.sdk.tar.xz' | shasum -a 256 -c
-          tar -xf MacOSX10.9.sdk.tar.xz
-          echo "OLD_MACOS_SDK=$RUNNER_TEMP/MacOSX10.9.sdk" >> "$GITHUB_ENV"
+          common/ci/get-old-macos-tools.sh ~/old-macos-tools
+          echo "OLD_MACOS_TOOLS=$HOME/old-macos-tools" >> "$GITHUB_ENV"
 
       - name: Cache CMake deps
         uses: actions/cache@v6
@@ -235,7 +235,7 @@ jobs:
           fi
 
       - name: Check that Windows XP has all functions that the plugin imports
-        if: endsWith(matrix.cmake_args, '_xp')
+        if: matrix.toolchain == 'windows-xp'
         run: python common/ci/check-xp-imports.py build/Release/reaper_*.dll
 
       - name: Check that the plugin runs on the oldest macOS

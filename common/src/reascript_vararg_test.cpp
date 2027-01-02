@@ -95,12 +95,6 @@ TEST(ReaScriptCall, FunctionsWithoutArgumentsAreCalled)
     EXPECT_EQ(1, callCount);
 }
 
-TEST(ReaScriptCall, TheOlderFormStillWorks)
-{
-    void* arguments[] = {Int(-5), Int(3)};
-    EXPECT_EQ(Int(-8), ReaScript::Call<&Subtract>(arguments, 2));
-}
-
 TEST(ReaScriptCall, MissingArgumentsPreventTheCall)
 {
     double value = 2.;

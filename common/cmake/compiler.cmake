@@ -74,14 +74,17 @@ endfunction()
 set_project_compile_options(${PROJECT_NAME}_lib)
 set_project_compile_options(${PROJECT_NAME})
 target_link_options(${PROJECT_NAME} PRIVATE ${_link_flags})
-set_target_properties(
-    ${PROJECT_NAME}
-    ${PROJECT_NAME}_lib
-    PROPERTIES
-        INTERPROCEDURAL_OPTIMIZATION_RELEASE
-            TRUE
-        INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO
-            TRUE
-        INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL
-            TRUE
-)
+# The linker for i386 on macOS is built without it, see ci/get-old-macos-tools.sh.
+if(NOT CMAKE_OSX_ARCHITECTURES STREQUAL "i386")
+    set_target_properties(
+        ${PROJECT_NAME}
+        ${PROJECT_NAME}_lib
+        PROPERTIES
+            INTERPROCEDURAL_OPTIMIZATION_RELEASE
+                TRUE
+            INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO
+                TRUE
+            INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL
+                TRUE
+    )
+endif()

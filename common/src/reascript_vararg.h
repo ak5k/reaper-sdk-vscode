@@ -17,7 +17,7 @@
 // nothing. See APIvararg_ in reaper_plugin.h. Needs only C++14.
 //
 // NOLINTNEXTLINE(bugprone-macro-parentheses): C++14 does not allow them in a template argument
-#define REASCRIPT_CALL(function) (&ReaScript::TypedCall<decltype(&function), &function>)
+#define REASCRIPT_CALL(function) (&ReaScript::Call<decltype(&function), &function>)
 
 namespace ReaScript
 {
@@ -73,18 +73,9 @@ void* CallFunction(Result (*function)(Types...), void** arguments, int count)
 }
 
 template <typename Function, Function function>
-void* TypedCall(void** arguments, int count)
-{
-    return CallFunction(function, arguments, count);
-}
-
-// The older form, &ReaScript::Call<&GetValue>, for extensions that don't use REASCRIPT_CALL() yet.
-#if __cplusplus >= 201703L || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
-template <auto function>
 void* Call(void** arguments, int count)
 {
     return CallFunction(function, arguments, count);
 }
-#endif
 
 } // namespace ReaScript
