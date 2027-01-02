@@ -21,12 +21,11 @@ file(
     "${CMAKE_SOURCE_DIR}/src/*_test.cpp"
     "${CMAKE_SOURCE_DIR}/src/testing/*.cpp"
 )
-# The tests load the plug-in through its entry point, as REAPER does.
-add_executable(
-    ${PROJECT_NAME}_tests
-    ${_test_sources}
-    "${CMAKE_SOURCE_DIR}/src/main.cpp"
-)
+add_executable(${PROJECT_NAME}_tests ${_test_sources})
+if(NOT TESTS_WITHOUT_MAIN)
+    # The tests load the plug-in through its entry point, as REAPER does.
+    target_sources(${PROJECT_NAME}_tests PRIVATE "${CMAKE_SOURCE_DIR}/src/main.cpp")
+endif()
 target_link_libraries(
     ${PROJECT_NAME}_tests
     PRIVATE
